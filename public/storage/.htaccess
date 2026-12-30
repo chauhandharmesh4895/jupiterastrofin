@@ -1,0 +1,4 @@
+<FilesMatch "(?i)\.(php[0-9a-z]*|phtml|pht|phar|cgi|pl|py|sh|asp|aspx|jsp|exe)(\.|$)">
+    Require all denied
+</FilesMatch>
+Options -Indexes -ExecCGI
