@@ -609,6 +609,66 @@ class KpCalculator
     }
 
     /**
+     * Compute Sarvatobhadra Nakshatra & Charan Vedha hits on Moon at the given Julian day.
+     *
+     * @return list<array{
+     *     planet: string,
+     *     degree_in_sign: float,
+     *     nakshatra: string,
+     *     pada: int,
+     *     moon_nakshatra: string,
+     *     moon_pada: int,
+     *     same_nakshatra: bool,
+     *     line_vedha: bool,
+     *     charan_vedha: bool,
+     *     signal: string
+     * }>
+     */
+    public function sarvatobhadraMoonVedha(float $jd): array
+    {
+        $moonLon = $this->astronomy->siderealLongitude('Moon', $jd);
+        $moonKey = $this->nakshatra28($moonLon);
+        $moonNak = $this->astronomy->nakshatra($moonLon);
+        $hits = [];
+
+        foreach (Astronomy::BODIES as $body) {
+            if ($body === 'Moon') {
+                continue;
+            }
+
+            $lon = $this->astronomy->siderealLongitude($body, $jd);
+            $planetKey = $this->nakshatra28($lon);
+            $cell = self::SBC_RING[$planetKey];
+            $planetNak = $this->astronomy->nakshatra($lon);
+            $sameNak = $planetNak['index'] === $moonNak['index'];
+            $lineVedha = isset($this->sbcLines[$moonKey][$cell[0].','.$cell[1]]);
+
+            if (! $sameNak && ! $lineVedha) {
+                continue;
+            }
+
+            $signal = in_array($body, ['Jupiter', 'Venus'], true)
+                ? 'bullish'
+                : (in_array($body, ['Saturn', 'Mars', 'Rahu', 'Ketu', 'Sun'], true) ? 'bearish' : 'sideways');
+
+            $hits[] = [
+                'planet' => $body,
+                'degree_in_sign' => round(fmod($lon, 30.0), 2),
+                'nakshatra' => $planetNak['name'],
+                'pada' => $planetNak['pada'],
+                'moon_nakshatra' => $moonNak['name'],
+                'moon_pada' => $moonNak['pada'],
+                'same_nakshatra' => $sameNak,
+                'line_vedha' => $lineVedha,
+                'charan_vedha' => $planetNak['pada'] === $moonNak['pada'],
+                'signal' => $signal,
+            ];
+        }
+
+        return $hits;
+    }
+
+    /**
      * @param  array{jd: float, cusps: array<int, float>, sidereal: callable(string): float}  $context
      * @param  list<string>  $malefics
      * @param  list<string>  $benefics

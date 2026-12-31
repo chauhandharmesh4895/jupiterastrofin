@@ -21,6 +21,99 @@ class Astronomy
     ];
 
     /**
+     * @var list<string>
+     */
+    public const NAKSHATRA_NATURES = [
+        'K', 'U', 'M', 'D', 'R', 'T', 'C', 'K', 'T',
+        'U', 'U', 'D', 'K', 'R', 'C', 'M', 'R', 'T',
+        'T', 'U', 'D', 'C', 'C', 'C', 'U', 'D', 'R',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    public const NATURE_NAMES = [
+        'K' => 'Kshipra',
+        'U' => 'Ugra',
+        'M' => 'Mishra',
+        'D' => 'Dhruva',
+        'R' => 'Mridu',
+        'T' => 'Tikshna',
+        'C' => 'Chara',
+    ];
+
+    /**
+     * @var array<string, int>
+     */
+    public const NATURE_WEIGHTS = [
+        'K' => 12,
+        'R' => 6,
+        'D' => 4,
+        'M' => 0,
+        'C' => 0,
+        'U' => -10,
+        'T' => -12,
+    ];
+
+    /**
+     * @var list<string>
+     */
+    public const TITHIS = [
+        'Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami', 'Shashthi', 'Saptami',
+        'Ashtami', 'Navami', 'Dashami', 'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    public const SIGN_LORDS = [
+        'Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury',
+        'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    public const NAKSHATRA_LORDS = [
+        'Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    public const OUTER_BODIES = ['Uranus', 'Neptune', 'Pluto'];
+
+    /**
+     * @var list<string>
+     */
+    public const PAAP_BODIES = ['Sun', 'Mars', 'Saturn', 'Rahu', 'Ketu'];
+
+    /**
+     * @var list<string>
+     */
+    public const SHUBH_BODIES = ['Jupiter', 'Venus', 'Mercury'];
+
+    /**
+     * @var list<array{0: int, 1: int}>
+     */
+    public const GANDMOOL_PADAS = [
+        [26, 3], [26, 4], [0, 1], [0, 2],
+        [8, 3], [8, 4], [9, 1], [9, 2],
+        [17, 3], [17, 4], [18, 1], [18, 2],
+    ];
+
+    /**
+     * @var list<array{angle: int, name: string, kind: string}>
+     */
+    public const ASPECTS = [
+        ['angle' => 0, 'name' => 'Conjunction', 'kind' => 'c'],
+        ['angle' => 60, 'name' => 'Sextile', 'kind' => 's'],
+        ['angle' => 90, 'name' => 'Square', 'kind' => 'h'],
+        ['angle' => 120, 'name' => 'Trine', 'kind' => 's'],
+        ['angle' => 180, 'name' => 'Opposition', 'kind' => 'h'],
+    ];
+
+    /**
      * @var list<array{0: int, 1: int, 2: int, 3: int, 4: int}>
      */
     private const MOON = [
@@ -124,17 +217,279 @@ class Astronomy
     }
 
     /**
-     * @return array{index: int, pada: int, name: string}
+     * @return array{index: int, pada: int, name: string, nature: string, nature_name: string}
      */
     public function nakshatra(float $longitude): array
     {
         $width = 360 / 27;
         $index = (int) floor($longitude / $width);
+        $nature = self::NAKSHATRA_NATURES[$index];
 
         return [
             'index' => $index,
             'pada' => (int) floor(($longitude - $index * $width) / ($width / 4)) + 1,
             'name' => self::NAKSHATRAS[$index],
+            'nature' => $nature,
+            'nature_name' => self::NATURE_NAMES[$nature],
+        ];
+    }
+
+    /**
+     * @return array{number: int, shukla: bool, paksha: string, name: string, elongation: float}
+     */
+    public function tithiOf(float $jd): array
+    {
+        $elongation = $this->n360($this->siderealLongitude('Moon', $jd) - $this->siderealLongitude('Sun', $jd));
+        $number = (int) floor($elongation / 12) + 1;
+        $shukla = $number <= 15;
+        $index = $shukla ? $number : $number - 15;
+        $name = $index === 15 ? ($shukla ? 'Purnima' : 'Amavasya') : self::TITHIS[$index - 1];
+
+        return [
+            'number' => $number,
+            'shukla' => $shukla,
+            'paksha' => $shukla ? 'Shukla' : 'Krishna',
+            'name' => $name,
+            'elongation' => $elongation,
+        ];
+    }
+
+    public function speed(string $body, float $jd): float
+    {
+        if ($body === 'Rahu' || $body === 'Ketu') {
+            return -0.0529;
+        }
+
+        return $this->w180($this->tropicalLongitude($body, $jd + 0.25) - $this->tropicalLongitude($body, $jd - 0.25)) * 2;
+    }
+
+    /**
+     * Detect new and full moons with eclipse classification inside [jdStart, jdEnd].
+     *
+     * @return list<array{jd: float, kind: string, eclipse: string|null, node_distance: float}>
+     */
+    public function moonPhases(float $jdStart, float $jdEnd): array
+    {
+        $phases = [];
+        $step = 0.5;
+        $newMoon = fn (float $jd): float => $this->w180($this->siderealLongitude('Moon', $jd) - $this->siderealLongitude('Sun', $jd));
+        $fullMoon = fn (float $jd): float => $this->w180($this->siderealLongitude('Moon', $jd) - $this->siderealLongitude('Sun', $jd) - 180.0);
+
+        for ($jd = $jdStart; $jd < $jdEnd; $jd += $step) {
+            foreach ([[$newMoon, 'new'], [$fullMoon, 'full']] as [$fn, $kind]) {
+                $a = $fn($jd);
+                $b = $fn($jd + $step);
+
+                if ($a < 0 && $b >= 0 && abs($a) < 90 && abs($b) < 90) {
+                    $crossing = $this->bisect($fn, $jd, $jd + $step);
+                    $sun = $this->tropicalLongitude('Sun', $crossing);
+                    $node = $this->nodeLongitude($crossing);
+                    $distance = min(abs($this->w180($sun - $node)), abs($this->w180($sun - $node - 180.0)));
+
+                    $eclipse = null;
+                    if ($kind === 'new' && $distance < 15.4) {
+                        $eclipse = 'solar';
+                    } elseif ($kind === 'full' && $distance < 10.5) {
+                        $eclipse = 'lunar';
+                    } elseif ($kind === 'full' && $distance < 13.2) {
+                        $eclipse = 'penumbral';
+                    }
+
+                    $phases[] = [
+                        'jd' => $crossing,
+                        'kind' => $kind,
+                        'eclipse' => $eclipse,
+                        'node_distance' => $distance,
+                    ];
+                }
+            }
+        }
+
+        usort($phases, fn (array $a, array $b): int => $a['jd'] <=> $b['jd']);
+
+        return $phases;
+    }
+
+    /**
+     * Detect retrograde/direct planet stations inside [jdStart, jdEnd].
+     *
+     * @return list<array{jd: float, body: string, to: string}>
+     */
+    public function stations(float $jdStart, float $jdEnd): array
+    {
+        $stations = [];
+
+        foreach (['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'] as $body) {
+            $fn = fn (float $jd): float => $this->speed($body, $jd);
+
+            for ($jd = $jdStart; $jd < $jdEnd; $jd += 1.0) {
+                $a = $fn($jd);
+                $b = $fn($jd + 1.0);
+
+                if (($a < 0) !== ($b < 0)) {
+                    $stations[] = [
+                        'jd' => $this->bisect($fn, $jd, $jd + 1.0),
+                        'body' => $body,
+                        'to' => $b < 0 ? 'retro' : 'direct',
+                    ];
+                }
+            }
+        }
+
+        usort($stations, fn (array $a, array $b): int => $a['jd'] <=> $b['jd']);
+
+        return $stations;
+    }
+
+    public function d9SignIndex(float $longitude): int
+    {
+        return (int) floor($longitude / (30.0 / 9.0)) % 12;
+    }
+
+    /**
+     * @param  array{index: int, pada: int, name?: string, nature?: string, nature_name?: string}  $nakshatra
+     */
+    public function isGandmool(array $nakshatra): bool
+    {
+        foreach (self::GANDMOOL_PADAS as [$nakIndex, $pada]) {
+            if ($nakshatra['index'] === $nakIndex && $nakshatra['pada'] === $pada) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Find exact Moon aspects occurring within [jdStart, jdEnd].
+     *
+     * @param  list<string>  $bodies
+     * @return list<array{jd: float, body: string, aspect: array{angle: int, name: string, kind: string}}>
+     */
+    public function moonAspectsInDay(float $jdStart, float $jdEnd, array $bodies = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Rahu']): array
+    {
+        $aspects = [];
+
+        foreach ($bodies as $body) {
+            foreach (self::ASPECTS as $aspect) {
+                foreach ([1, -1] as $sign) {
+                    if (($aspect['angle'] === 0 || $aspect['angle'] === 180) && $sign === -1) {
+                        continue;
+                    }
+
+                    $fn = fn (float $jd): float => $this->w180(
+                        $this->siderealLongitude('Moon', $jd) - $this->siderealLongitude($body, $jd) - $sign * $aspect['angle'],
+                    );
+                    $a = $fn($jdStart);
+                    $b = $fn($jdEnd);
+
+                    if ($a < 0 && $b >= 0 && abs($a) < 30 && abs($b) < 30) {
+                        $aspects[] = [
+                            'jd' => $this->bisect($fn, $jdStart, $jdEnd),
+                            'body' => $body,
+                            'aspect' => $aspect,
+                        ];
+                    }
+                }
+            }
+        }
+
+        usort($aspects, fn (array $a, array $b): int => $a['jd'] <=> $b['jd']);
+
+        return $aspects;
+    }
+
+    public function dateTimeFromJulianDay(float $jd, string $timezone): CarbonImmutable
+    {
+        return CarbonImmutable::createFromTimestamp((int) round(($jd - 2440587.5) * 86400), $timezone);
+    }
+
+    /**
+     * Bisect a sign-changing scalar function over [a, b].
+     *
+     * @param  callable(float): float  $fn
+     */
+    public function bisect(callable $fn, float $a, float $b): float
+    {
+        $fa = $fn($a);
+
+        for ($i = 0; $i < 40; $i++) {
+            $mid = ($a + $b) / 2;
+            $fm = $fn($mid);
+
+            if (($fa < 0) === ($fm < 0)) {
+                $a = $mid;
+                $fa = $fm;
+            } else {
+                $b = $mid;
+            }
+        }
+
+        return ($a + $b) / 2;
+    }
+
+    /**
+     * Bisect a discrete state transition over [a, b].
+     *
+     * @param  callable(float): mixed  $stateFn
+     */
+    public function bisectTransition(callable $stateFn, float $a, float $b): float
+    {
+        $initial = $stateFn($a);
+
+        for ($i = 0; $i < 40; $i++) {
+            $mid = ($a + $b) / 2;
+
+            if ($stateFn($mid) === $initial) {
+                $a = $mid;
+            } else {
+                $b = $mid;
+            }
+        }
+
+        return ($a + $b) / 2;
+    }
+
+    /**
+     * Detect Vishti (Bhadra) Karana between 09:15 and 15:45 in the given timezone.
+     *
+     * @return array{from: string, to: string, vaas: string, signal: string}|null
+     */
+    public function bhadraWindow(string $date, string $timezone, int $moonSignIndex): ?array
+    {
+        $from = null;
+        $to = null;
+
+        for ($minutes = 555; $minutes <= 945; $minutes += 15) {
+            $slotTime = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
+            $jd = $this->julianDay($date, $slotTime, $timezone);
+            $elongation = $this->n360($this->siderealLongitude('Moon', $jd) - $this->siderealLongitude('Sun', $jd));
+            $karana = (int) floor($elongation / 6.0);
+
+            if ($karana >= 7 && $karana <= 56 && $karana % 7 === 0) {
+                if ($from === null) {
+                    $from = $slotTime;
+                }
+                $endMinutes = $minutes + 15;
+                $to = sprintf('%02d:%02d', intdiv($endMinutes, 60), $endMinutes % 60);
+            }
+        }
+
+        if ($from === null || $to === null) {
+            return null;
+        }
+
+        $vaas = in_array($moonSignIndex, [3, 4, 10, 11], true)
+            ? 'Bhumi'
+            : (in_array($moonSignIndex, [0, 1, 2, 7], true) ? 'Swarga' : 'Patala');
+
+        $signal = $vaas === 'Bhumi' ? 'bearish' : ($vaas === 'Swarga' ? 'bullish' : 'sideways');
+
+        return [
+            'from' => $from,
+            'to' => $to,
+            'vaas' => $vaas,
+            'signal' => $signal,
         ];
     }
 
@@ -239,15 +594,6 @@ class Astronomy
         $t = ($jd - 2451545) / 36525;
 
         return $this->n360(125.0445479 - 1934.1362891 * $t + 0.0020754 * $t * $t);
-    }
-
-    private function speed(string $body, float $jd): float
-    {
-        if ($body === 'Rahu' || $body === 'Ketu') {
-            return -0.0529;
-        }
-
-        return $this->w180($this->tropicalLongitude($body, $jd + 0.25) - $this->tropicalLongitude($body, $jd - 0.25)) * 2;
     }
 
     private function sinD(float $degrees): float

@@ -1,11 +1,17 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BadhuController;
 use App\Http\Controllers\Api\V1\CityController;
 use App\Http\Controllers\Api\V1\CountryController;
+use App\Http\Controllers\Api\V1\DailyFormatController;
+use App\Http\Controllers\Api\V1\DailyPredictionController;
 use App\Http\Controllers\Api\V1\KpController;
 use App\Http\Controllers\Api\V1\LocationSearchController;
+use App\Http\Controllers\Api\V1\OutlookController;
+use App\Http\Controllers\Api\V1\PanchakController;
 use App\Http\Controllers\Api\V1\PasswordController;
+use App\Http\Controllers\Api\V1\PositionalController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\StateController;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +45,18 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('intraday-range', [KpController::class, 'intradayRange'])->name('intraday_range');
             Route::get('settings', [KpController::class, 'settings'])->name('settings');
             Route::post('settings', [KpController::class, 'updateSettings'])->name('settings.update');
+        });
+
+        Route::middleware('throttle:kp')->group(function () {
+            Route::get('panchak', [PanchakController::class, 'index'])->name('panchak.index');
+            Route::get('panchak/month', [PanchakController::class, 'month'])->name('panchak.month');
+            Route::get('astro/summary', [PanchakController::class, 'summary'])->name('astro.summary');
+            Route::get('daily-format', DailyFormatController::class)->name('daily_format.index');
+            Route::get('daily-prediction', DailyPredictionController::class)->name('daily_prediction.index');
+            Route::get('outlook', OutlookController::class)->name('outlook.index');
+            Route::get('positional', PositionalController::class)->name('positional.index');
+            Route::get('book-badhu', [BadhuController::class, 'book'])->name('book_badhu.index');
+            Route::get('badhu', [BadhuController::class, 'index'])->name('badhu.index');
         });
     });
 });
