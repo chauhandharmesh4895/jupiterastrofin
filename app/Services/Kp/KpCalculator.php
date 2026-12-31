@@ -740,13 +740,15 @@ class KpCalculator
             $minutes = $now->hour * 60 + $now->minute;
         }
 
-        $index = intdiv($minutes - (int) config('kp.slot_start_minutes'), (int) config('kp.slot_step_minutes'));
+        $start = (int) config('kp.slot_start_minutes');
+        $step = (int) config('kp.slot_step_minutes');
+        $end = $start + ((int) config('kp.slot_count') - 1) * $step;
 
-        if ($index < 0 || $index > 60) {
+        if ($minutes < $start || $minutes > $end) {
             return null;
         }
 
-        return $index;
+        return intdiv($minutes - $start, $step);
     }
 
     private function rowSignal(float $strength): string
