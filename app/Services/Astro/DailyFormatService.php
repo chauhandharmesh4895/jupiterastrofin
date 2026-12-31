@@ -71,7 +71,7 @@ class DailyFormatService
     /**
      * @var array<string, list<int>>
      */
-    private const DRISHTI = [
+    private const ASPECT_HOUSES = [
         'Sun' => [7],
         'Moon' => [7],
         'Mars' => [4, 7, 8],
@@ -162,7 +162,7 @@ class DailyFormatService
             'bhadra' => $snapshot['bhadra'],
             'warnings' => $snapshot['warnings'],
             'planet_strengths' => $snapshot['planet_analysis']['rows'],
-            'gochar' => $this->cachedGochar($date, $timezone, $snapshot['jd'], $snapshot['longitudes'], $snapshot['signs']),
+            'planetary_transits' => $this->cachedTransits($date, $timezone, $snapshot['jd'], $snapshot['longitudes'], $snapshot['signs']),
             'yogas' => $snapshot['yogas'],
             'moon_nakshatra_changes' => $this->moonNakshatraChanges($rows),
             'vedha_windows' => $this->vedhaWindows($rows),
@@ -205,10 +205,10 @@ class DailyFormatService
         }
 
         $kartari = $this->kartari($signs);
-        if ($kartari['paap_kartari']) {
+        if ($kartari['malefic_kartari']) {
             $bear += 3.0;
         }
-        if ($kartari['shubh_kartari']) {
+        if ($kartari['benefic_kartari']) {
             $bull += 2.0;
         }
 
@@ -218,14 +218,14 @@ class DailyFormatService
         }
 
         $yogas = $this->yogas($longitudes, $signs, $planetAnalysis['combust'], $planetAnalysis['exalted']);
-        foreach ($yogas['d9_yuti'] as $entry) {
+        foreach ($yogas['d9_conjunctions'] as $entry) {
             if ($entry['signal'] === 'bullish') {
                 $bull += 1.0;
             } elseif ($entry['signal'] === 'bearish') {
                 $bear += 0.5;
             }
         }
-        $bull += count($yogas['parivartan']);
+        $bull += count($yogas['sign_exchanges']);
 
         $ti0 = $this->astronomy->tithiOf($j0);
         $isTrayodashi = $ti0['number'] === 13 || $ti0['number'] === 28;
@@ -235,7 +235,7 @@ class DailyFormatService
 
         $bhadra = $this->astronomy->bhadraWindow($date, $timezone, $signs['Moon']);
         if ($bhadra !== null) {
-            $bear += $bhadra['vaas'] === 'Bhumi' ? 1.0 : 0.5;
+            $bear += $bhadra['residence'] === 'earth' ? 1.0 : 0.5;
         }
 
         $warningData = $this->warningsWithScore($jd, $j0, $j1, $longitudes, $signs, $moonNakshatra, $nakshatraLord, $ti0, $isTrayodashi, $bhadra, $isGandmool);
@@ -283,7 +283,7 @@ class DailyFormatService
     public function verdicts(float $kpAvg, array $snapshot): array
     {
         $pscores = $snapshot['planet_analysis']['scores'];
-        $idxExtra = ($snapshot['kartari']['paap_kartari'] ? -5 : 0) + ($snapshot['is_trayodashi'] ? -5 : 0);
+        $idxExtra = ($snapshot['kartari']['malefic_kartari'] ? -5 : 0) + ($snapshot['is_trayodashi'] ? -5 : 0);
 
         return [
             'verdict' => $snapshot['verdict'],
@@ -339,6 +339,7 @@ class DailyFormatService
                 'd9_sign' => Astronomy::SIGNS[$d9Sign],
                 'd9_sign_index' => $d9Sign,
                 'statuses' => $evaluation['statuses'],
+                'status_keys' => $evaluation['status_keys'],
                 'score' => $score,
                 'signal' => $this->signalFromScore($score),
                 'speed' => round($this->astronomy->speed($body, $jd), 2),
@@ -356,7 +357,7 @@ class DailyFormatService
     }
 
     /**
-     * @return array{score: float, statuses: list<string>, combust: bool, exalted: bool, bull: float, bear: float}
+     * @return array{score: float, statuses: list<string>, status_keys: list<string>, combust: bool, exalted: bool, bull: float, bear: float}
      */
     private function evaluatePlanet(string $body, float $lon, float $sunLon, float $jd, bool $withStatuses = true): array
     {
@@ -366,6 +367,7 @@ class DailyFormatService
         $bull = 0.0;
         $bear = 0.0;
         $statuses = [];
+        $statusKeys = [];
         $exalted = false;
         $combust = false;
 
@@ -375,6 +377,7 @@ class DailyFormatService
             $exalted = true;
             if ($withStatuses) {
                 $statuses[] = 'Exalted';
+                $statusKeys[] = 'exalted';
             }
         }
 
@@ -383,6 +386,7 @@ class DailyFormatService
             $bear += 0.5;
             if ($withStatuses) {
                 $statuses[] = 'Debilitated';
+                $statusKeys[] = 'debilitated';
             }
         }
 
@@ -391,12 +395,14 @@ class DailyFormatService
             $bull += 1.0;
             if ($withStatuses) {
                 $statuses[] = 'Mool Trikon';
+                $statusKeys[] = 'mool_trikon';
             }
         } elseif (Astronomy::SIGN_LORDS[$sign] === $body) {
             $score += 1.0;
             $bull += 1.0;
             if ($withStatuses) {
                 $statuses[] = 'Own Sign';
+                $statusKeys[] = 'own_sign';
             }
         }
 
@@ -406,30 +412,35 @@ class DailyFormatService
             $combust = true;
             if ($withStatuses) {
                 $statuses[] = 'Combust';
+                $statusKeys[] = 'combust';
             }
         }
 
         if ($withStatuses && $this->astronomy->isRetrograde($body, $jd) && $body !== 'Rahu' && $body !== 'Ketu') {
             $statuses[] = 'Retrograde';
+            $statusKeys[] = 'retrograde';
         }
 
         $signLord = Astronomy::SIGN_LORDS[$sign];
         if (isset(self::FRIENDS[$body]) && in_array($signLord, self::FRIENDS[$body], true)) {
             $score += 0.5;
             if ($withStatuses) {
-                $statuses[] = 'Mitra Rashi';
+                $statuses[] = 'Friendly Sign';
+                $statusKeys[] = 'friendly_sign';
             }
         } elseif (isset(self::ENEMIES[$body]) && in_array($signLord, self::ENEMIES[$body], true)) {
             $score -= 0.5;
             if ($withStatuses) {
-                $statuses[] = 'Shatru Rashi';
+                $statuses[] = 'Enemy Sign';
+                $statusKeys[] = 'enemy_sign';
             }
         }
 
         if ($deg < 1.0 || $deg > 29.0) {
             $score -= 0.5;
             if ($withStatuses) {
-                $statuses[] = 'Sandhi';
+                $statuses[] = 'Sign Edge (Sandhi)';
+                $statusKeys[] = 'sandhi';
             }
         }
 
@@ -437,12 +448,14 @@ class DailyFormatService
             $score += 1.0;
             if ($withStatuses) {
                 $statuses[] = 'Vargottam';
+                $statusKeys[] = 'vargottam';
             }
         }
 
         return [
             'score' => $score,
             'statuses' => $statuses,
+            'status_keys' => $statusKeys,
             'combust' => $combust,
             'exalted' => $exalted,
             'bull' => $bull,
@@ -455,13 +468,13 @@ class DailyFormatService
      * @param  array<string, int>  $signs
      * @return list<array<string, mixed>>
      */
-    private function cachedGochar(string $date, string $timezone, float $jd, array $longitudes, array $signs): array
+    private function cachedTransits(string $date, string $timezone, float $jd, array $longitudes, array $signs): array
     {
-        $cacheKey = sprintf('daily_format.gochar.v1.%s.%s', $date, $timezone);
+        $cacheKey = sprintf('daily_format.transits.v1.%s.%s', $date, $timezone);
 
         return Cache::rememberForever(
             $cacheKey,
-            fn (): array => $this->computeGochar($jd, $timezone, $longitudes, $signs),
+            fn (): array => $this->computeTransits($jd, $timezone, $longitudes, $signs),
         );
     }
 
@@ -470,7 +483,7 @@ class DailyFormatService
      * @param  array<string, int>  $signs
      * @return list<array<string, mixed>>
      */
-    private function computeGochar(float $jd, string $timezone, array $longitudes, array $signs): array
+    private function computeTransits(float $jd, string $timezone, array $longitudes, array $signs): array
     {
         $rows = [];
 
@@ -480,8 +493,8 @@ class DailyFormatService
             $currentCat = $this->signalCategory($this->scoreAt($body, $jd));
             $signalChange = $this->nextSignalChange($body, $jd, $currentCat, $timezone);
 
-            $drishti = [];
-            foreach (self::DRISHTI[$body] as $house) {
+            $aspects = [];
+            foreach (self::ASPECT_HOUSES[$body] as $house) {
                 $targetSign = ($signs[$body] + $house - 1) % 12;
                 $occupants = [];
                 foreach (Astronomy::BODIES as $other) {
@@ -490,7 +503,7 @@ class DailyFormatService
                     }
                 }
 
-                $drishti[] = [
+                $aspects[] = [
                     'house' => $house,
                     'sign' => Astronomy::SIGNS[$targetSign],
                     'sign_index' => $targetSign,
@@ -507,7 +520,7 @@ class DailyFormatService
                 'next_signal_change' => $signalChange,
                 'retrograde_change' => $retrogradeChange,
                 'sign_change' => $signChange,
-                'drishti' => $drishti,
+                'aspects' => $aspects,
             ];
         }
 
@@ -712,7 +725,7 @@ class DailyFormatService
 
     /**
      * @param  array<string, int>  $signs
-     * @return array{paap_kartari: bool, shubh_kartari: bool, before_planets: list<string>, after_planets: list<string>}
+     * @return array{malefic_kartari: bool, benefic_kartari: bool, before_planets: list<string>, after_planets: list<string>}
      */
     private function kartari(array $signs): array
     {
@@ -737,8 +750,8 @@ class DailyFormatService
         $shubh = array_intersect($before, Astronomy::SHUBH_BODIES) !== [] && array_intersect($after, Astronomy::SHUBH_BODIES) !== [];
 
         return [
-            'paap_kartari' => $paap,
-            'shubh_kartari' => $shubh,
+            'malefic_kartari' => $paap,
+            'benefic_kartari' => $shubh,
             'before_planets' => $before,
             'after_planets' => $after,
         ];
@@ -749,8 +762,8 @@ class DailyFormatService
      * @param  array<string, int>  $signs
      * @param  array{index: int, pada: int, name: string, nature: string, nature_name: string}  $moonNakshatra
      * @param  array{number: int, shukla: bool, paksha: string, name: string, elongation: float}  $ti0
-     * @param  array{from: string, to: string, vaas: string, signal: string}|null  $bhadra
-     * @return array{items: list<array{type: string, signal: string, text: string}>, bull: float, bear: float}
+     * @param  array{from: string, to: string, residence: string, signal: string}|null  $bhadra
+     * @return array{items: list<array{code: string, signal: string, params: array<string, mixed>, text: string}>, bull: float, bear: float}
      */
     private function warningsWithScore(
         float $jd,
@@ -771,68 +784,120 @@ class DailyFormatService
 
         if ($isGandmool) {
             $warnings[] = [
-                'type' => 'gandmool',
+                'code' => 'gandmool',
                 'signal' => 'warning',
-                'text' => sprintf('Gand Mool: Moon %s Pada %d', $moonNakshatra['name'], $moonNakshatra['pada']),
+                'params' => ['nakshatra' => $moonNakshatra['name'], 'pada' => $moonNakshatra['pada']],
+                'text' => sprintf('Gandmool: Moon in %s Pada %d', $moonNakshatra['name'], $moonNakshatra['pada']),
             ];
         }
 
         if ($isTrayodashi) {
-            $warnings[] = ['type' => 'trayodashi', 'signal' => 'bearish', 'text' => 'Trayodashi'];
+            $warnings[] = [
+                'code' => 'trayodashi',
+                'signal' => 'bearish',
+                'params' => [],
+                'text' => 'Trayodashi Tithi',
+            ];
         }
 
         if ($bhadra !== null) {
             $warnings[] = [
-                'type' => 'bhadra',
+                'code' => 'bhadra_vishti',
                 'signal' => $bhadra['signal'],
-                'text' => sprintf('Bhadra (Vishti) %s-%s · %s Vaas', $bhadra['from'], $bhadra['to'], $bhadra['vaas']),
+                'params' => ['from' => $bhadra['from'], 'to' => $bhadra['to'], 'residence' => $bhadra['residence']],
+                'text' => sprintf('Bhadra (Vishti) %s-%s · %s residence', $bhadra['from'], $bhadra['to'], ucfirst($bhadra['residence'])),
             ];
         }
 
         $sankranti = $this->astronomy->signIndex($this->astronomy->siderealLongitude('Sun', $j0))
             !== $this->astronomy->signIndex($this->astronomy->siderealLongitude('Sun', $j1));
         if ($sankranti) {
-            $warnings[] = ['type' => 'sankranti', 'signal' => 'warning', 'text' => 'Sankranti: Sun changes sign'];
+            $warnings[] = [
+                'code' => 'sun_sankranti',
+                'signal' => 'warning',
+                'params' => [],
+                'text' => 'Sankranti: Sun changes zodiac sign',
+            ];
         }
 
         $ti1 = $this->astronomy->tithiOf($j1 - 0.001);
         $ti2 = $this->astronomy->tithiOf($j1 + 0.5);
         if ((($ti1['number'] - $ti0['number'] + 30) % 30) >= 2) {
-            $warnings[] = ['type' => 'tithi_kshay', 'signal' => 'warning', 'text' => 'Tithi Kshay'];
+            $warnings[] = [
+                'code' => 'tithi_decay',
+                'signal' => 'warning',
+                'params' => [],
+                'text' => 'Tithi Decay (Kshay)',
+            ];
         }
         if ($ti2['number'] === $ti1['number']) {
-            $warnings[] = ['type' => 'tithi_vruddhi', 'signal' => 'warning', 'text' => 'Tithi Vruddhi'];
+            $warnings[] = [
+                'code' => 'tithi_extension',
+                'signal' => 'warning',
+                'params' => [],
+                'text' => 'Tithi Extension (Vruddhi)',
+            ];
         }
 
         if ($signs['Moon'] === 3 || $nakshatraLord === 'Moon' || $this->astronomy->d9SignIndex($longitudes['Moon']) === 3) {
-            $warnings[] = ['type' => 'moon_dlnl', 'signal' => 'bullish', 'text' => 'Moon in own Sign/Navamsha/Nakshatra (DLNL strength)'];
+            $warnings[] = [
+                'code' => 'moon_own_strength',
+                'signal' => 'bullish',
+                'params' => [],
+                'text' => 'Moon in own Sign/Navamsha/Nakshatra strength',
+            ];
             $bull += 1.0;
         }
 
         foreach (['Rahu', 'Ketu'] as $node) {
             if (abs($this->astronomy->w180($longitudes['Moon'] - $longitudes[$node])) <= 3.0) {
-                $warnings[] = ['type' => 'moon_node_conjunction', 'signal' => 'warning', 'text' => sprintf('Moon + %s conjunction: sharp move possible', $node)];
+                $warnings[] = [
+                    'code' => 'moon_node_conjunction',
+                    'signal' => 'warning',
+                    'params' => ['node' => $node],
+                    'text' => sprintf('Moon + %s conjunction: sharp move possible', $node),
+                ];
             }
         }
 
         if (abs($this->astronomy->w180($longitudes['Mercury'] - $longitudes['Sun'])) <= 3.0) {
-            $warnings[] = ['type' => 'mercury_sun_conjunction', 'signal' => 'bearish', 'text' => 'Mercury + Sun conjunction (0°): Bearish'];
+            $warnings[] = [
+                'code' => 'mercury_sun_conjunction',
+                'signal' => 'bearish',
+                'params' => [],
+                'text' => 'Mercury + Sun conjunction (0°): Bearish',
+            ];
             $bear += 1.0;
         }
 
         foreach (['Jupiter', 'Saturn'] as $planet) {
             if (abs($this->astronomy->w180($longitudes[$planet] - $longitudes['Sun'])) <= 3.0) {
-                $warnings[] = ['type' => 'sun_planet_conjunction', 'signal' => 'bearish', 'text' => sprintf('Sun + %s conjunction (0°): Bearish', $planet)];
+                $warnings[] = [
+                    'code' => 'sun_planet_conjunction',
+                    'signal' => 'bearish',
+                    'params' => ['planet' => $planet],
+                    'text' => sprintf('Sun + %s conjunction (0°): Bearish', $planet),
+                ];
                 $bear += 1.0;
             }
         }
 
         $elong0 = $this->astronomy->n360($longitudes['Moon'] - $longitudes['Sun']);
         if ($elong0 >= 174.0 && $elong0 <= 186.0) {
-            $warnings[] = ['type' => 'near_purnima', 'signal' => 'warning', 'text' => 'Near Purnima: major move possible'];
+            $warnings[] = [
+                'code' => 'near_full_moon',
+                'signal' => 'warning',
+                'params' => [],
+                'text' => 'Near Full Moon: major move possible',
+            ];
         }
         if ($elong0 <= 6.0 || $elong0 >= 354.0) {
-            $warnings[] = ['type' => 'near_amavasya', 'signal' => 'warning', 'text' => 'Near Amavasya: major move possible'];
+            $warnings[] = [
+                'code' => 'near_new_moon',
+                'signal' => 'warning',
+                'params' => [],
+                'text' => 'Near New Moon: major move possible',
+            ];
         }
 
         return ['items' => $warnings, 'bull' => $bull, 'bear' => $bear];
@@ -854,14 +919,14 @@ class DailyFormatService
             $nakLords[$body] = Astronomy::NAKSHATRA_LORDS[$this->astronomy->nakshatra($longitudes[$body])['index'] % 9];
         }
 
-        $d9Yuti = [];
+        $d9Conjunctions = [];
         foreach (['Moon', 'Sun'] as $base) {
             foreach (Astronomy::BODIES as $other) {
                 if ($other !== $base && $d9[$other] === $d9[$base]) {
                     $signal = in_array($other, Astronomy::SHUBH_BODIES, true)
                         ? 'bullish'
                         : (in_array($other, Astronomy::PAAP_BODIES, true) ? 'bearish' : 'sideways');
-                    $d9Yuti[] = [
+                    $d9Conjunctions[] = [
                         'base_planet' => $base,
                         'planet' => $other,
                         'd9_sign' => Astronomy::SIGNS[$d9[$base]],
@@ -872,10 +937,10 @@ class DailyFormatService
             }
         }
 
-        $parivartan = [];
-        $sharParivartan = [];
-        $dwidwadash = [];
-        $shadastak = [];
+        $signExchanges = [];
+        $nakshatraExchanges = [];
+        $adjacentSigns = [];
+        $sixthEighth = [];
         $count = count(Astronomy::BODIES);
 
         for ($i = 0; $i < $count; $i++) {
@@ -885,26 +950,26 @@ class DailyFormatService
                 $diff = ($signs[$b] - $signs[$a] + 12) % 12;
 
                 if (Astronomy::SIGN_LORDS[$signs[$a]] === $b && Astronomy::SIGN_LORDS[$signs[$b]] === $a) {
-                    $parivartan[] = ['a' => $a, 'b' => $b];
+                    $signExchanges[] = ['a' => $a, 'b' => $b];
                 }
                 if ($nakLords[$a] === $b && $nakLords[$b] === $a) {
-                    $sharParivartan[] = ['a' => $a, 'b' => $b];
+                    $nakshatraExchanges[] = ['a' => $a, 'b' => $b];
                 }
                 if ($diff === 1 || $diff === 11) {
-                    $dwidwadash[] = ['a' => $a, 'b' => $b];
+                    $adjacentSigns[] = ['a' => $a, 'b' => $b];
                 }
                 if ($diff === 5 || $diff === 7) {
-                    $shadastak[] = ['a' => $a, 'b' => $b];
+                    $sixthEighth[] = ['a' => $a, 'b' => $b];
                 }
             }
         }
 
         return [
-            'd9_yuti' => $d9Yuti,
-            'parivartan' => $parivartan,
-            'shar_parivartan' => $sharParivartan,
-            'dwidwadash' => $dwidwadash,
-            'shadastak' => $shadastak,
+            'd9_conjunctions' => $d9Conjunctions,
+            'sign_exchanges' => $signExchanges,
+            'nakshatra_exchanges' => $nakshatraExchanges,
+            'adjacent_signs_2_12' => $adjacentSigns,
+            'sixth_eighth_6_8' => $sixthEighth,
             'combust_planets' => $combust,
             'exalted_planets' => $exalted,
         ];

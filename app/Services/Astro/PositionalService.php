@@ -40,7 +40,7 @@ class PositionalService
     public function __construct(private Astronomy $astronomy) {}
 
     /**
-     * Evaluate the 15 Positional Moves rules and NIFTY / BANKNIFTY / Moon Nakshatra verdicts at 09:15 local time.
+     * Evaluate the 15 Positional rules and NIFTY / BANKNIFTY / Moon Nakshatra verdicts at 09:15 local time.
      *
      * @param  array{id: int, name: string, state: string|null, country: string|null, latitude: float, longitude: float, timezone: string}  $place
      * @param  array<string, mixed>|null  $snapshot
@@ -93,12 +93,12 @@ class PositionalService
             }
         }
 
-        $gocharPlanets = [];
+        $signIngresses = [];
         foreach (Astronomy::BODIES as $body) {
             $beforeSign = $this->astronomy->signIndex($this->astronomy->siderealLongitude($body, $jd - 0.4));
             $afterSign = $this->astronomy->signIndex($this->astronomy->siderealLongitude($body, $jd + 0.6));
             if ($beforeSign !== $afterSign) {
-                $gocharPlanets[] = $body;
+                $signIngresses[] = $body;
             }
         }
 
@@ -124,10 +124,10 @@ class PositionalService
             }
         }
 
-        $slowYuti = [];
+        $slowConjunctions = [];
         foreach (self::SLOW_PAIRS as [$a, $b]) {
             if ($signs[$a] === $signs[$b]) {
-                $slowYuti[] = $a.' + '.$b;
+                $slowConjunctions[] = $a.' + '.$b;
             }
         }
 
@@ -135,21 +135,21 @@ class PositionalService
         $marsKetuWithJupiter = $signs['Jupiter'] === $signs['Mars'] && $signs['Mars'] === $signs['Ketu'];
 
         $rules = [
-            $this->rule(1, 'mercury_vakri_ast', 'Mercury Vakri / Ast', $mercRetro || $elong('Mercury') < 13.0, sprintf('Mercury %.2f°', fmod($longitudes['Mercury'], 30.0)), 'sideways', 'Mercury retrograde or combust makes decisions reverse; avoid chasing big directional moves.', 'IT / Media, BANKNIFTY'),
-            $this->rule(2, 'mercury_ast', 'Mercury Ast', $elong('Mercury') < 13.0, sprintf('%.2f° from Sun', $elong('Mercury')), 'sideways', 'Mercury combust brings noisy news flow and sideways range.', 'IT / Media'),
-            $this->rule(3, 'jupiter_ast', 'Jupiter Ast', $elong('Jupiter') < 11.0, sprintf('%.2f° from Sun', $elong('Jupiter')), 'bearish', 'Jupiter combust weakens banking and financials.', 'Bank / Finance, BANKNIFTY'),
-            $this->rule(4, 'mars_ketu_same_sign', 'Mars + Ketu in same Rashi', $signs['Mars'] === $signs['Ketu'], Astronomy::SIGNS[$signs['Mars']], $marsKetuWithJupiter ? 'sideways' : 'bearish', 'Mars-Ketu conjunction brings sharp volatility or sudden drops.', 'Metal / Defence'),
-            $this->rule(5, 'mars_saturn_12th', 'Mars-Saturn in 12th position', ($signs['Saturn'] - $signs['Mars'] + 12) % 12 === 11 || ($signs['Mars'] - $signs['Saturn'] + 12) % 12 === 11, sprintf('Mars %s · Saturn %s', Astronomy::SIGNS[$signs['Mars']], Astronomy::SIGNS[$signs['Saturn']]), 'bearish', 'Mars-Saturn 2/12 alignment indicates pressure and expense yoga.', 'Metal, Oil / Infra'),
-            $this->rule(6, 'mars_saturn_yuti', 'Mars + Saturn Yuti', $signs['Mars'] === $signs['Saturn'], Astronomy::SIGNS[$signs['Mars']], 'bearish', 'Mars-Saturn conjunction causes sharp tug and bearish pressure.', 'Metal, Oil / Infra'),
-            $this->rule(7, 'mars_saturn_180', 'Mars + Saturn Opposite 180°', abs(abs($this->astronomy->w180($longitudes['Mars'] - $longitudes['Saturn'])) - 180.0) <= 6.0, sprintf('%.2f°', abs($this->astronomy->w180($longitudes['Mars'] - $longitudes['Saturn']))), 'bearish', 'Mars-Saturn opposition brings conflict and heavy market swings.', 'Metal, Oil / Infra'),
-            $this->rule(8, 'slow_planets_yuti', 'Slow Planets Yuti', $slowYuti !== [], implode(' · ', $slowYuti), 'sideways', 'Slow-planet conjunction favors prolonged consolidation.', 'Bank, Oil / Infra'),
-            $this->rule(9, 'jupiter_own_d9', 'Jupiter in own D-9', $jupiterD9 === 8 || $jupiterD9 === 11, Astronomy::SIGNS[$jupiterD9], 'bullish', 'Jupiter strong in own Navamsha supports Banking and Finance.', 'Bank / Finance, BANKNIFTY'),
-            $this->rule(10, 'jupiter_debilitated', 'Jupiter Debilitated (Neech)', $signs['Jupiter'] === 9, sprintf('%s %.2f°', Astronomy::SIGNS[$signs['Jupiter']], fmod($longitudes['Jupiter'], 30.0)), 'bearish', 'Debilitated Jupiter weakens Banking sentiment.', 'Bank / Finance'),
-            $this->rule(11, 'paap_kartari', 'Planet in Paap Kartari', $kartariPlanets !== [], implode(', ', $kartariPlanets), 'bearish', 'Hemmed planets cause bearish pressure in their respective sectors.', 'Affected planet sector'),
-            $this->rule(12, 'mercury_sun_venus_yuti', 'Mercury + Sun + Venus in same Rashi', $signs['Mercury'] === $signs['Sun'] && $signs['Venus'] === $signs['Sun'], Astronomy::SIGNS[$signs['Sun']], 'bullish', 'Cluster of Mercury-Sun-Venus consolidates briefly before bullish breakout.', 'IT, Auto, NIFTY'),
-            $this->rule(13, 'more_than_two_retrograde', 'More than 2 Planets Retrograde', count($retroList) > 2, implode(', ', $retroList), 'bearish', 'Multiple retrograde planets bring mean-reversion and bearish drag.', 'All sectors'),
-            $this->rule(14, 'planet_gochar_sign_change', 'Planet Gochar Sign Change', $gocharPlanets !== [], implode(', ', $gocharPlanets), 'sideways', 'Sign ingress often triggers a directional shift.', 'Changing planet sector'),
-            $this->rule(15, 'stellium', 'Stellium (3+ Planets in same Sign)', $stellium !== [], implode(' · ', array_map(fn (array $s): string => $s['sign'].': '.implode(', ', $s['planets']), $stellium)), $jupiterInStellium ? 'bullish' : 'sideways', 'Three or more planets in one sign drive large movement in that sign sector.', 'Stellium sign sector'),
+            $this->rule(1, 'mercury_retrograde_or_combust', 'Mercury Retrograde or Combust', $mercRetro || $elong('Mercury') < 13.0, sprintf('Mercury %.2f°', fmod($longitudes['Mercury'], 30.0)), 'sideways', 'Mercury retrograde or combust makes decisions reverse; avoid chasing big directional moves.', 'IT / Media, BANKNIFTY'),
+            $this->rule(2, 'mercury_combust', 'Mercury Combust', $elong('Mercury') < 13.0, sprintf('%.2f° from Sun', $elong('Mercury')), 'sideways', 'Mercury combust brings noisy news flow and sideways range.', 'IT / Media'),
+            $this->rule(3, 'jupiter_combust', 'Jupiter Combust', $elong('Jupiter') < 11.0, sprintf('%.2f° from Sun', $elong('Jupiter')), 'bearish', 'Jupiter combust weakens banking and financials.', 'Bank / Finance, BANKNIFTY'),
+            $this->rule(4, 'mars_ketu_same_sign', 'Mars and Ketu in Same Sign', $signs['Mars'] === $signs['Ketu'], Astronomy::SIGNS[$signs['Mars']], $marsKetuWithJupiter ? 'sideways' : 'bearish', 'Mars-Ketu conjunction brings sharp volatility or sudden drops.', 'Metal / Defence'),
+            $this->rule(5, 'mars_saturn_2_12', 'Mars and Saturn in 2/12 Position', ($signs['Saturn'] - $signs['Mars'] + 12) % 12 === 11 || ($signs['Mars'] - $signs['Saturn'] + 12) % 12 === 11, sprintf('Mars %s · Saturn %s', Astronomy::SIGNS[$signs['Mars']], Astronomy::SIGNS[$signs['Saturn']]), 'bearish', 'Mars-Saturn 2/12 alignment indicates pressure and expense yoga.', 'Metal, Oil / Infra'),
+            $this->rule(6, 'mars_saturn_conjunction', 'Mars and Saturn Conjunction', $signs['Mars'] === $signs['Saturn'], Astronomy::SIGNS[$signs['Mars']], 'bearish', 'Mars-Saturn conjunction causes sharp tug and bearish pressure.', 'Metal, Oil / Infra'),
+            $this->rule(7, 'mars_saturn_opposition', 'Mars and Saturn Opposition (180°)', abs(abs($this->astronomy->w180($longitudes['Mars'] - $longitudes['Saturn'])) - 180.0) <= 6.0, sprintf('%.2f°', abs($this->astronomy->w180($longitudes['Mars'] - $longitudes['Saturn']))), 'bearish', 'Mars-Saturn opposition brings conflict and heavy market swings.', 'Metal, Oil / Infra'),
+            $this->rule(8, 'slow_planets_conjunction', 'Slow Planets Conjunction', $slowConjunctions !== [], implode(' · ', $slowConjunctions), 'sideways', 'Slow-planet conjunction favors prolonged consolidation.', 'Bank, Oil / Infra'),
+            $this->rule(9, 'jupiter_own_d9', 'Jupiter in Own D-9 Sign', $jupiterD9 === 8 || $jupiterD9 === 11, Astronomy::SIGNS[$jupiterD9], 'bullish', 'Jupiter strong in own Navamsha supports Banking and Finance.', 'Bank / Finance, BANKNIFTY'),
+            $this->rule(10, 'jupiter_debilitated', 'Jupiter Debilitated', $signs['Jupiter'] === 9, sprintf('%s %.2f°', Astronomy::SIGNS[$signs['Jupiter']], fmod($longitudes['Jupiter'], 30.0)), 'bearish', 'Debilitated Jupiter weakens Banking sentiment.', 'Bank / Finance'),
+            $this->rule(11, 'malefic_kartari', 'Planet in Malefic Kartari', $kartariPlanets !== [], implode(', ', $kartariPlanets), 'bearish', 'Hemmed planets cause bearish pressure in their respective sectors.', 'Affected planet sector'),
+            $this->rule(12, 'mercury_sun_venus_conjunction', 'Mercury, Sun, and Venus in Same Sign', $signs['Mercury'] === $signs['Sun'] && $signs['Venus'] === $signs['Sun'], Astronomy::SIGNS[$signs['Sun']], 'bullish', 'Cluster of Mercury-Sun-Venus consolidates briefly before bullish breakout.', 'IT, Auto, NIFTY'),
+            $this->rule(13, 'multiple_retrograde_planets', 'More than 2 Planets Retrograde', count($retroList) > 2, implode(', ', $retroList), 'bearish', 'Multiple retrograde planets bring mean-reversion and bearish drag.', 'All sectors'),
+            $this->rule(14, 'planetary_sign_ingress', 'Planetary Sign Ingress', $signIngresses !== [], implode(', ', $signIngresses), 'sideways', 'Sign ingress often triggers a directional shift.', 'Changing planet sector'),
+            $this->rule(15, 'stellium', 'Stellium (3+ Planets in Same Sign)', $stellium !== [], implode(' · ', array_map(fn (array $s): string => $s['sign'].': '.implode(', ', $s['planets']), $stellium)), $jupiterInStellium ? 'bullish' : 'sideways', 'Three or more planets in one sign drive large movement in that sign sector.', 'Stellium sign sector'),
         ];
 
         $rule1Active = $rules[0]['active'];
@@ -242,9 +242,9 @@ class PositionalService
             ],
             'stelliums' => $stellium,
             'retrograde_planets' => $retroList,
-            'gochar_sign_changes' => $gocharPlanets,
-            'kartari_planets' => $kartariPlanets,
-            'slow_yuti' => $slowYuti,
+            'sign_ingresses' => $signIngresses,
+            'malefic_kartari_planets' => $kartariPlanets,
+            'slow_planet_conjunctions' => $slowConjunctions,
             'rules' => $rules,
         ];
     }

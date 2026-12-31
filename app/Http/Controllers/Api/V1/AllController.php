@@ -3,17 +3,17 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Services\Astro\BadhuService;
-use App\Services\Astro\BookBadhuService;
+use App\Services\Astro\AstroAllService;
+use App\Services\Astro\BookAllService;
 use App\Services\Kp\KpInputResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class BadhuController extends Controller
+class AllController extends Controller
 {
     public function __construct(
-        private BookBadhuService $bookBadhu,
-        private BadhuService $badhu,
+        private BookAllService $bookAll,
+        private AstroAllService $astroAll,
         private KpInputResolver $inputs,
     ) {}
 
@@ -27,7 +27,7 @@ class BadhuController extends Controller
         $resolvedTime = $this->inputs->resolveTime($input['date'], $input['time'] ?? null, $place['timezone']);
         $days = isset($input['days']) ? (int) $input['days'] : 10;
 
-        return api_success('Badhu all-astro data fetched successfully.', $this->badhu->build(
+        return api_success('All astro data fetched successfully.', $this->astroAll->build(
             $input['date'],
             $place,
             $houses['good'],
@@ -45,7 +45,7 @@ class BadhuController extends Controller
         $houses = $this->inputs->housesFor($request->user(), $input['good_houses'] ?? null, $input['bad_houses'] ?? null);
         $resolvedTime = $this->inputs->resolveTime($input['date'], $input['time'] ?? null, $place['timezone']);
 
-        return api_success('Book Badhu data fetched successfully.', $this->bookBadhu->build(
+        return api_success('Book All data fetched successfully.', $this->bookAll->build(
             $input['date'],
             $place,
             $houses['good'],

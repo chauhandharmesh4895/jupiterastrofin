@@ -161,7 +161,7 @@
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <h4 class="card-title mb-0"><i class="ti ti-alert-triangle me-1 text-warning"></i> Validity Watchlist</h4>
-                    <form method="POST" action="{{ route('admin.astro.cache-clear') }}" class="d-inline" onsubmit="return confirm('Clear cached monthly Panchak, Gochar, and Book Badhu calculations?');">
+                    <form method="POST" action="{{ route('admin.astro.cache-clear') }}" class="d-inline" onsubmit="return confirm('Clear cached monthly Panchak, Transit, and Book All calculations?');">
                         @csrf
                         <button type="submit" class="btn btn-sm btn-soft-secondary">
                             <i class="ti ti-refresh me-1"></i> Clear Astro Cache

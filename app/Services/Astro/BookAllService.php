@@ -7,7 +7,7 @@ use App\Services\Kp\KpCalculator;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 
-class BookBadhuService
+class BookAllService
 {
     /**
      * @var list<string>
@@ -40,7 +40,7 @@ class BookBadhuService
     ) {}
 
     /**
-     * Build the 15-item Book Badhu astrological overview matching the HTML Book Badhu tab.
+     * Build the 15-item Book All astrological overview matching the Book All tab.
      *
      * @param  array{id: int, name: string, state: string|null, country: string|null, latitude: float, longitude: float, timezone: string}  $place
      * @param  list<int>  $goodHouses
@@ -104,16 +104,16 @@ class BookBadhuService
             'outer_planets' => $this->outerPlanets($jd),
             'declination' => $moonAstronomy['declination'],
             'apogee_perigee' => $moonAstronomy['apogee_perigee'],
-            'tezi_mandi_rashi' => [
+            'moon_sign_bias' => [
                 'sign' => Astronomy::SIGNS[$moonSign],
                 'sign_index' => $moonSign,
                 'signal' => self::SIGN_NATURES[$moonSign],
             ],
             'planet_aspects' => $this->planetAspects($longitudes),
-            'sector_d9' => $this->sectorSignals($snapshot['planet_analysis']['scores']),
+            'sector_signals' => $this->sectorSignals($snapshot['planet_analysis']['scores']),
             'monthly_events' => $monthData['events'],
-            'd9_yuti_all' => $this->allD9Yuti($longitudes),
-            'sun_uttar_dakshin' => $this->sunQuadrantTransition($jd, $timezone),
+            'all_d9_conjunctions' => $this->allD9Conjunctions($longitudes),
+            'sun_solstice_transition' => $this->sunQuadrantTransition($jd, $timezone),
             'moon_declination_extrema' => $this->moonDeclinationExtrema($jd, $timezone),
             'gandmool' => [
                 'active_today' => $snapshot['is_gandmool'],
@@ -139,7 +139,7 @@ class BookBadhuService
      */
     private function outerPlanets(float $jd): array
     {
-        $labels = ['Uranus' => 'Herschel', 'Neptune' => 'Neptune', 'Pluto' => 'Pluto'];
+        $labels = ['Uranus' => 'Uranus (Herschel)', 'Neptune' => 'Neptune', 'Pluto' => 'Pluto'];
         $rows = [];
 
         foreach (Astronomy::OUTER_BODIES as $body) {
@@ -258,7 +258,7 @@ class BookBadhuService
      * @param  array<string, float>  $longitudes
      * @return list<array{a: string, b: string, d9_sign: string, d9_sign_index: int, signal: string}>
      */
-    private function allD9Yuti(array $longitudes): array
+    private function allD9Conjunctions(array $longitudes): array
     {
         $d9 = [];
         foreach (Astronomy::BODIES as $body) {
@@ -382,7 +382,7 @@ class BookBadhuService
      */
     private function cachedMonthData(int $year, int $month, string $timezone): array
     {
-        $cacheKey = sprintf('book_badhu.month.v1.%04d-%02d.%s', $year, $month, $timezone);
+        $cacheKey = sprintf('book_all.month.v1.%04d-%02d.%s', $year, $month, $timezone);
 
         return Cache::rememberForever($cacheKey, fn (): array => $this->computeMonthData($year, $month, $timezone));
     }

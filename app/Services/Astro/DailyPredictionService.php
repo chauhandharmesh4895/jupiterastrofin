@@ -22,16 +22,16 @@ class DailyPredictionService
     ];
 
     /**
-     * @var array<string, array{mitra: list<string>, tatasth: list<string>, shatru: list<string>}>
+     * @var array<string, array{friends: list<string>, neutral: list<string>, enemies: list<string>}>
      */
     private const FRIENDSHIPS = [
-        'Sun' => ['mitra' => ['Moon', 'Mars', 'Jupiter'], 'tatasth' => ['Mercury'], 'shatru' => ['Venus', 'Saturn']],
-        'Moon' => ['mitra' => ['Sun', 'Mercury'], 'tatasth' => ['Mars', 'Jupiter', 'Venus', 'Saturn'], 'shatru' => []],
-        'Mars' => ['mitra' => ['Sun', 'Moon', 'Jupiter'], 'tatasth' => ['Venus', 'Saturn'], 'shatru' => ['Mercury']],
-        'Mercury' => ['mitra' => ['Sun', 'Venus'], 'tatasth' => ['Mars', 'Jupiter', 'Saturn'], 'shatru' => ['Moon']],
-        'Jupiter' => ['mitra' => ['Sun', 'Moon', 'Mars'], 'tatasth' => ['Saturn'], 'shatru' => ['Mercury', 'Venus']],
-        'Venus' => ['mitra' => ['Mercury', 'Saturn'], 'tatasth' => ['Mars', 'Jupiter'], 'shatru' => ['Sun', 'Moon']],
-        'Saturn' => ['mitra' => ['Mercury', 'Venus'], 'tatasth' => ['Jupiter'], 'shatru' => ['Sun', 'Moon', 'Mars']],
+        'Sun' => ['friends' => ['Moon', 'Mars', 'Jupiter'], 'neutral' => ['Mercury'], 'enemies' => ['Venus', 'Saturn']],
+        'Moon' => ['friends' => ['Sun', 'Mercury'], 'neutral' => ['Mars', 'Jupiter', 'Venus', 'Saturn'], 'enemies' => []],
+        'Mars' => ['friends' => ['Sun', 'Moon', 'Jupiter'], 'neutral' => ['Venus', 'Saturn'], 'enemies' => ['Mercury']],
+        'Mercury' => ['friends' => ['Sun', 'Venus'], 'neutral' => ['Mars', 'Jupiter', 'Saturn'], 'enemies' => ['Moon']],
+        'Jupiter' => ['friends' => ['Sun', 'Moon', 'Mars'], 'neutral' => ['Saturn'], 'enemies' => ['Mercury', 'Venus']],
+        'Venus' => ['friends' => ['Mercury', 'Saturn'], 'neutral' => ['Mars', 'Jupiter'], 'enemies' => ['Sun', 'Moon']],
+        'Saturn' => ['friends' => ['Mercury', 'Venus'], 'neutral' => ['Jupiter'], 'enemies' => ['Sun', 'Moon', 'Mars']],
     ];
 
     /**
@@ -69,7 +69,7 @@ class DailyPredictionService
     ) {}
 
     /**
-     * Build the full Daily Prediction module payload for the given date, city, houses, and optional time.
+     * Build the full Daily Prediction payload for the given date, city, houses, and optional clock time.
      *
      * @param  array{id: int, name: string, state: string|null, country: string|null, latitude: float, longitude: float, timezone: string}  $place
      * @param  list<int>  $goodHouses
@@ -103,9 +103,9 @@ class DailyPredictionService
         $kpAvg = (float) $intraday['average_strength'];
         $verdicts = $this->dailyFormat->verdicts($kpAvg, $snapshot);
 
-        $moonPaapKartari = $this->moonPaapKartari($longitudes, $signs, (bool) $snapshot['kartari']['paap_kartari']);
-        $exchangeOfMoon = $this->exchangeOfMoon($longitudes, $signs);
-        $bankBullishOverride = $moonPaapKartari['active'] || $exchangeOfMoon['active'];
+        $moonMaleficKartari = $this->moonMaleficKartari($longitudes, $signs, (bool) $snapshot['kartari']['malefic_kartari']);
+        $moonExchange = $this->moonExchange($signs);
+        $bankBullishOverride = $moonMaleficKartari['active'] || $moonExchange['active'];
 
         return [
             'date' => $date,
@@ -130,12 +130,12 @@ class DailyPredictionService
             ],
             'aspects_of_moon' => $this->moonAspectsAt($longitudes),
             'other_aspects' => $this->otherAspectsAt($longitudes),
-            'sbc_vedha' => $this->calculator->sarvatobhadraMoonVedha($jd),
-            'd9_conjunction_moon' => $this->d9ConjunctionMoon($jd, $longitudes, $signs),
-            'moon_d9_changes' => $this->moonD9Changes($jd),
-            'shubh_paap_planets' => $this->shubhPaap($snapshot['ti0']['number'], $signs),
+            'sarvatobhadra_vedha' => $this->calculator->sarvatobhadraMoonVedha($jd),
+            'moon_d9_conjunctions' => $this->moonD9Conjunctions($jd, $longitudes, $signs),
+            'moon_d9_intraday_changes' => $this->moonD9Changes($jd),
+            'benefic_malefic_planets' => $this->beneficMaleficPlanets($snapshot['ti0']['number'], $signs),
             'planet_friendships' => self::FRIENDSHIPS,
-            'rashi_swabhav' => $this->rashiSwabhav($signs['Moon']),
+            'moon_sign_nature' => $this->moonSignNature($signs['Moon']),
             'planet_sectors' => $this->planetSectors($longitudes, $signs),
             'mercury_status' => $this->mercuryStatus($jd, $timezone),
             'important_rules' => [
@@ -150,31 +150,31 @@ class DailyPredictionService
                 'moon_nakshatra' => 'Pushya',
                 'moon_house_from_india_moon' => (($signs['Moon'] - 3 + 12) % 12) + 1,
             ],
-            'mul_table_rashi_bhav' => $this->mulTable(),
-            'other_planets_d9_conjunction' => $this->otherD9Conjunctions($longitudes),
-            'tithi_var_nakshatra_rules' => [
+            'zodiac_house_reference' => $this->zodiacHouseReference(),
+            'other_d9_conjunctions' => $this->otherD9Conjunctions($longitudes),
+            'tithi_weekday_nakshatra' => [
                 'tithi' => [
                     'number' => $snapshot['ti0']['number'],
                     'name' => $snapshot['ti0']['name'],
                     'paksha' => $snapshot['ti0']['paksha'],
                 ],
-                'day_name' => $snapshot['day_name'],
+                'weekday' => $snapshot['day_name'],
                 'nakshatra' => [
                     'name' => $snapshot['moon_nakshatra']['name'],
                     'pada' => $snapshot['moon_nakshatra']['pada'],
                 ],
                 'same_day_and_nakshatra_lord' => $snapshot['same_as_day_lord'],
             ],
-            'shar_parivartan' => array_map(fn (array $pair): array => [
+            'nakshatra_exchanges' => array_map(fn (array $pair): array => [
                 'a' => $pair['a'],
                 'b' => $pair['b'],
                 'a_degree' => round(fmod($longitudes[$pair['a']], 30.0), 2),
                 'b_degree' => round(fmod($longitudes[$pair['b']], 30.0), 2),
-            ], $snapshot['yogas']['shar_parivartan']),
-            'planets_with_time' => $this->planetsWithTime($j0, $j1, $longitudes),
-            'moon_in_paap_kartari' => $moonPaapKartari,
-            'exchange_of_moon' => $exchangeOfMoon,
-            'kp_bhadra_panchak' => [
+            ], $snapshot['yogas']['nakshatra_exchanges']),
+            'intraday_planet_transitions' => $this->planetsWithTime($j0, $j1, $longitudes),
+            'moon_malefic_kartari' => $moonMaleficKartari,
+            'moon_exchange' => $moonExchange,
+            'kp_and_panchang_status' => [
                 'kp_average_strength' => $intraday['average_strength'],
                 'current_strength' => $intraday['current_strength'],
                 'now_index' => $intraday['now_index'],
@@ -183,12 +183,12 @@ class DailyPredictionService
                 'panchak' => $panchakToday,
             ],
             'warnings' => $snapshot['warnings'],
-            'thumb_rules_active' => $this->thumbRules($jd, $longitudes, $signs, $snapshot['planet_analysis']['combust']),
+            'active_thumb_rules' => $this->thumbRules($jd, $longitudes, $signs, $snapshot['planet_analysis']['combust']),
             'prediction' => [
                 'overall' => $verdicts['verdict'],
                 'nifty' => $verdicts['nifty'],
                 'banknifty' => $bankBullishOverride
-                    ? ['signal' => 'bullish', 'score' => $verdicts['banknifty']['score'], 'override_reason' => 'Moon Paap Kartari or Exchange of Moon']
+                    ? ['signal' => 'bullish', 'score' => $verdicts['banknifty']['score'], 'override_reason' => 'moon_malefic_kartari_or_exchange']
                     : [...$verdicts['banknifty'], 'override_reason' => null],
             ],
         ];
@@ -288,7 +288,7 @@ class DailyPredictionService
      * @param  array<string, int>  $signs
      * @return array<string, mixed>
      */
-    private function d9ConjunctionMoon(float $jd, array $longitudes, array $signs): array
+    private function moonD9Conjunctions(float $jd, array $longitudes, array $signs): array
     {
         $moonD9 = $this->astronomy->d9SignIndex($longitudes['Moon']);
         $planets = [];
@@ -309,7 +309,7 @@ class DailyPredictionService
         }
 
         $outerMap = [
-            'Uranus' => ['label' => 'Herschel', 'signal' => 'bullish'],
+            'Uranus' => ['label' => 'Uranus (Herschel)', 'signal' => 'bullish'],
             'Neptune' => ['label' => 'Neptune', 'signal' => 'bearish'],
             'Pluto' => ['label' => 'Pluto', 'signal' => 'bullish'],
         ];
@@ -370,30 +370,30 @@ class DailyPredictionService
      * @param  array<string, int>  $signs
      * @return array<string, mixed>
      */
-    private function shubhPaap(int $tithiNumber, array $signs): array
+    private function beneficMaleficPlanets(int $tithiNumber, array $signs): array
     {
-        $mercuryWithPaap = [];
+        $mercuryWithMalefics = [];
         foreach (Astronomy::PAAP_BODIES as $body) {
             if ($signs[$body] === $signs['Mercury']) {
-                $mercuryWithPaap[] = $body;
+                $mercuryWithMalefics[] = $body;
             }
         }
 
-        $kshinMoon = $tithiNumber >= 23 && $tithiNumber <= 30;
+        $waningDarkMoon = $tithiNumber >= 23 && $tithiNumber <= 30;
 
         return [
-            'shubh' => ['Moon', 'Venus', 'Jupiter', 'Mercury', 'Neptune'],
-            'paap' => ['Sun', 'Mars', 'Saturn', 'Rahu', 'Ketu', 'Herschel', 'Pluto'],
-            'kshin_moon' => $kshinMoon,
-            'mercury_treated_as_paap' => $mercuryWithPaap !== [],
-            'mercury_with_paap_planets' => $mercuryWithPaap,
+            'benefic' => ['Moon', 'Venus', 'Jupiter', 'Mercury', 'Neptune'],
+            'malefic' => ['Sun', 'Mars', 'Saturn', 'Rahu', 'Ketu', 'Uranus', 'Pluto'],
+            'waning_dark_moon' => $waningDarkMoon,
+            'mercury_treated_as_malefic' => $mercuryWithMalefics !== [],
+            'mercury_with_malefic_planets' => $mercuryWithMalefics,
         ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function rashiSwabhav(int $moonSignIndex): array
+    private function moonSignNature(int $moonSignIndex): array
     {
         $signal = in_array($moonSignIndex, [3, 7, 11], true)
             ? 'bullish'
@@ -455,8 +455,8 @@ class DailyPredictionService
 
         return [
             'combust' => $combust,
-            'status' => $combust ? 'combust' : 'uday',
-            'next_change_type' => $nextDate !== null ? ($combust ? 'uday' : 'combust') : null,
+            'status' => $combust ? 'combust' : 'visible',
+            'next_change_type' => $nextDate !== null ? ($combust ? 'visible' : 'combust') : null,
             'next_change_date' => $nextDate,
             'speed_kala' => $speedKala,
             'high_volatility' => $speedKala > 90,
@@ -466,7 +466,7 @@ class DailyPredictionService
     /**
      * @return array{signs: list<array{sign_index: int, sign: string, lord: string}>, houses: array<int, string>}
      */
-    private function mulTable(): array
+    private function zodiacHouseReference(): array
     {
         $signs = [];
         foreach (Astronomy::SIGNS as $index => $signName) {
@@ -568,7 +568,7 @@ class DailyPredictionService
      * @param  array<string, int>  $signs
      * @return array{active: bool, left_planets: list<string>, right_planets: list<string>, moon_degree_in_sign: float, banknifty_bullish: bool}
      */
-    private function moonPaapKartari(array $longitudes, array $signs, bool $signKartari): array
+    private function moonMaleficKartari(array $longitudes, array $signs, bool $signKartari): array
     {
         $moonSign = $signs['Moon'];
         $moonLon = $longitudes['Moon'];
@@ -609,11 +609,10 @@ class DailyPredictionService
     }
 
     /**
-     * @param  array<string, float>  $longitudes
      * @param  array<string, int>  $signs
      * @return array{active: bool, planets: list<string>, moon_sign: string, banknifty_bullish: bool}
      */
-    private function exchangeOfMoon(array $longitudes, array $signs): array
+    private function moonExchange(array $signs): array
     {
         $planets = [];
         $moonSign = $signs['Moon'];
@@ -640,7 +639,7 @@ class DailyPredictionService
      * @param  array<string, float>  $longitudes
      * @param  array<string, int>  $signs
      * @param  list<string>  $combust
-     * @return list<array{key: string, label: string}>
+     * @return list<array{key: string, params: array<string, mixed>, label: string}>
      */
     private function thumbRules(float $jd, array $longitudes, array $signs, array $combust): array
     {
@@ -653,33 +652,33 @@ class DailyPredictionService
 
         $rules = [];
         if (in_array('Mercury', $retro, true)) {
-            $rules[] = ['key' => 'mercury_retrograde', 'label' => 'Mercury Retrograde'];
+            $rules[] = ['key' => 'mercury_retrograde', 'params' => [], 'label' => 'Mercury Retrograde'];
         }
         if (in_array('Mercury', $combust, true)) {
-            $rules[] = ['key' => 'mercury_combust', 'label' => 'Mercury Combust'];
+            $rules[] = ['key' => 'mercury_combust', 'params' => [], 'label' => 'Mercury Combust'];
         }
         if (in_array('Jupiter', $combust, true)) {
-            $rules[] = ['key' => 'jupiter_combust', 'label' => 'Jupiter Combust'];
+            $rules[] = ['key' => 'jupiter_combust', 'params' => [], 'label' => 'Jupiter Combust'];
         }
         if ($signs['Mars'] === $signs['Ketu']) {
-            $rules[] = ['key' => 'mars_ketu_yuti', 'label' => 'Mars + Ketu Yuti'];
+            $rules[] = ['key' => 'mars_ketu_conjunction', 'params' => ['sign' => Astronomy::SIGNS[$signs['Mars']]], 'label' => 'Mars + Ketu Conjunction'];
         }
         if (abs(abs($this->astronomy->w180($longitudes['Mars'] - $longitudes['Saturn'])) - 180.0) <= 6.0 || $signs['Mars'] === $signs['Saturn']) {
-            $rules[] = ['key' => 'mars_saturn_relation', 'label' => 'Mars-Saturn Conjunction/Opposition'];
+            $rules[] = ['key' => 'mars_saturn_aspect', 'params' => [], 'label' => 'Mars-Saturn Conjunction/Opposition'];
         }
         if (count($retro) >= 2) {
-            $rules[] = ['key' => 'multiple_retrograde', 'label' => sprintf('%d Planets Retrograde: %s', count($retro), implode(', ', $retro))];
+            $rules[] = ['key' => 'multiple_retrograde', 'params' => ['count' => count($retro), 'planets' => $retro], 'label' => sprintf('%d Planets Retrograde: %s', count($retro), implode(', ', $retro))];
         }
 
         $signCounts = array_count_values($signs);
         foreach ($signCounts as $signIndex => $count) {
             if ($count >= 3) {
-                $rules[] = ['key' => 'stellium', 'label' => sprintf('Stellium in %s (%d planets)', Astronomy::SIGNS[$signIndex], $count)];
+                $rules[] = ['key' => 'stellium', 'params' => ['sign' => Astronomy::SIGNS[$signIndex], 'count' => $count], 'label' => sprintf('Stellium in %s (%d planets)', Astronomy::SIGNS[$signIndex], $count)];
             }
         }
 
         if ($this->astronomy->d9SignIndex($longitudes['Jupiter']) === $signs['Jupiter']) {
-            $rules[] = ['key' => 'jupiter_vargottam', 'label' => 'Jupiter in own D-9 (Vargottam)'];
+            $rules[] = ['key' => 'jupiter_vargottam', 'params' => ['sign' => Astronomy::SIGNS[$signs['Jupiter']]], 'label' => 'Jupiter in own D-9 (Vargottam)'];
         }
 
         return $rules;

@@ -5,21 +5,21 @@ namespace App\Services\Astro;
 use App\Services\Kp\Astronomy;
 use App\Services\Kp\KpCalculator;
 
-class BadhuService
+class AstroAllService
 {
     public function __construct(
         private KpCalculator $calculator,
         private DailyAstroSummaryService $dailySummary,
         private DailyFormatService $dailyFormat,
         private DailyPredictionService $dailyPrediction,
-        private BookBadhuService $bookBadhu,
+        private BookAllService $bookAll,
         private OutlookService $outlook,
         private PositionalService $positional,
         private PanchakService $panchak,
     ) {}
 
     /**
-     * Build the combined Badhu (All Astro) payload combining KP, Panchak, Book Badhu, Daily Format, Daily Prediction, Outlook, and Positional.
+     * Build the combined All Astro payload covering KP, Panchak, Book All, Daily Format, Daily Prediction, Outlook, and Positional.
      *
      * @param  array{id: int, name: string, state: string|null, country: string|null, latitude: float, longitude: float, timezone: string}  $place
      * @param  list<int>  $goodHouses
@@ -79,7 +79,7 @@ class BadhuService
                 'panchak_today' => $panchakToday,
                 'month_panchak' => $monthPanchak,
             ],
-            'book_badhu' => $this->bookBadhu->build($date, $place, $goodHouses, $badHouses, $time, $resolvedTime, $intraday, $snapshot, $panchakAt0915, $monthPanchak),
+            'book_all' => $this->bookAll->build($date, $place, $goodHouses, $badHouses, $time, $resolvedTime, $intraday, $snapshot, $panchakAt0915, $monthPanchak),
             'daily_format' => $this->dailyFormat->build($date, $place, $goodHouses, $badHouses, $time, $resolvedTime, $intraday, $astroSummary, $snapshot),
             'daily_prediction' => $this->dailyPrediction->build($date, $place, $goodHouses, $badHouses, $time, $resolvedTime, $intraday, $snapshot, $panchakAt0915),
             'outlook' => $this->outlook->build($date, $place, $goodHouses, $badHouses, $outlookDays, $intraday, $astroSummary),

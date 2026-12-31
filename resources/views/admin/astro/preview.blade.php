@@ -11,9 +11,9 @@
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
                 <h4 class="card-title mb-0">Astro &amp; KP Simulator</h4>
-                <p class="text-muted fs-sm mb-0">Test Panchak, KP, Daily Format, Daily Prediction, Outlook, Positional, and Book Badhu outputs.</p>
+                <p class="text-muted fs-sm mb-0">Test Panchak, KP, Daily Format, Daily Prediction, Outlook, Positional, and Book All outputs.</p>
             </div>
-            <form method="POST" action="{{ route('admin.astro.cache-clear') }}" onsubmit="return confirm('Clear cached monthly Panchak, Gochar, and Book Badhu data?');">
+            <form method="POST" action="{{ route('admin.astro.cache-clear') }}" onsubmit="return confirm('Clear cached monthly Panchak, Transit, and Book All data?');">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-soft-warning">
                     <i class="ti ti-refresh me-1"></i> Clear Astro Cache
@@ -202,11 +202,11 @@
                         <div class="col-md-4"><div class="border rounded p-3"><strong>NIFTY:</strong> {{ ucfirst($payload['prediction']['nifty']['signal']) }}</div></div>
                         <div class="col-md-4"><div class="border rounded p-3"><strong>BANKNIFTY:</strong> {{ ucfirst($payload['prediction']['banknifty']['signal']) }}</div></div>
                     </div>
-                @elseif ($activeTab === 'book_badhu')
+                @elseif ($activeTab === 'book_all')
                     <div class="row g-3 mb-3">
-                        <div class="col-md-4"><div class="border rounded p-3"><strong>Book Verdict:</strong> {{ ucfirst($payload['verdict']['signal']) }}</div></div>
+                        <div class="col-md-4"><div class="border rounded p-3"><strong>Book All Verdict:</strong> {{ ucfirst($payload['verdict']['signal']) }}</div></div>
                         <div class="col-md-4"><div class="border rounded p-3"><strong>Moon Declination:</strong> {{ $payload['declination']['declination_deg'] }}° {{ ucfirst($payload['declination']['hemisphere']) }}</div></div>
-                        <div class="col-md-4"><div class="border rounded p-3"><strong>Tezi/Mandi Rashi:</strong> {{ $payload['tezi_mandi_rashi']['sign'] }} ({{ ucfirst($payload['tezi_mandi_rashi']['signal']) }})</div></div>
+                        <div class="col-md-4"><div class="border rounded p-3"><strong>Moon Sign Bias:</strong> {{ $payload['moon_sign_bias']['sign'] }} ({{ ucfirst($payload['moon_sign_bias']['signal']) }})</div></div>
                     </div>
                 @endif
 

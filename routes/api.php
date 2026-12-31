@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AllController;
 use App\Http\Controllers\Api\V1\AuthController;
-use App\Http\Controllers\Api\V1\BadhuController;
 use App\Http\Controllers\Api\V1\CityController;
 use App\Http\Controllers\Api\V1\CountryController;
 use App\Http\Controllers\Api\V1\DailyFormatController;
@@ -55,8 +55,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('daily-prediction', DailyPredictionController::class)->name('daily_prediction.index');
             Route::get('outlook', OutlookController::class)->name('outlook.index');
             Route::get('positional', PositionalController::class)->name('positional.index');
-            Route::get('book-badhu', [BadhuController::class, 'book'])->name('book_badhu.index');
-            Route::get('badhu', [BadhuController::class, 'index'])->name('badhu.index');
+            Route::get('book-all', [AllController::class, 'book'])->name('book_all.index');
+            Route::get('all', [AllController::class, 'index'])->name('all.index');
         });
     });
 });

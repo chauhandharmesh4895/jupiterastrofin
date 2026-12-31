@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\City;
-use App\Services\Astro\BookBadhuService;
+use App\Services\Astro\BookAllService;
 use App\Services\Astro\DailyFormatService;
 use App\Services\Astro\DailyPredictionService;
 use App\Services\Astro\OutlookService;
@@ -33,7 +33,7 @@ class AstroPreviewController extends Controller
         'daily_prediction' => 'Daily Prediction',
         'outlook' => 'Outlook',
         'positional' => 'Positional 15 Rules',
-        'book_badhu' => 'Book Badhu',
+        'book_all' => 'Book All',
     ];
 
     public function __construct(
@@ -44,7 +44,7 @@ class AstroPreviewController extends Controller
         private DailyPredictionService $dailyPrediction,
         private OutlookService $outlook,
         private PositionalService $positional,
-        private BookBadhuService $bookBadhu,
+        private BookAllService $bookAll,
     ) {}
 
     public function preview(Request $request): View
@@ -97,7 +97,7 @@ class AstroPreviewController extends Controller
                 'daily_prediction' => $this->dailyPrediction->build($date, $place, $good, $bad, $time, $resolvedTime),
                 'outlook' => $this->outlook->build($date, $place, $good, $bad, $days),
                 'positional' => $this->positional->build($date, $place, $resolvedTime),
-                'book_badhu' => $this->bookBadhu->build($date, $place, $good, $bad, $time, $resolvedTime),
+                'book_all' => $this->bookAll->build($date, $place, $good, $bad, $time, $resolvedTime),
                 default => [
                     'panchak_today' => $this->panchak->today($date, $resolvedTime, $place['timezone']),
                     'month_panchak' => $this->panchak->monthWindows($year, $month, $place['timezone']),
@@ -130,8 +130,8 @@ class AstroPreviewController extends Controller
             DB::table($table)
                 ->where(function ($query): void {
                     $query->where('key', 'like', '%panchak.month.v1.%')
-                        ->orWhere('key', 'like', '%daily_format.gochar.v1.%')
-                        ->orWhere('key', 'like', '%book_badhu.month.v1.%');
+                        ->orWhere('key', 'like', '%daily_format.transits.v1.%')
+                        ->orWhere('key', 'like', '%book_all.month.v1.%');
                 })
                 ->delete();
         } else {

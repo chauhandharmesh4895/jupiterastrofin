@@ -26,8 +26,9 @@ class DailyAstroSummaryService
      *     signal: string,
      *     tithi: array{number: int, name: string, paksha: string, shukla: bool},
      *     nakshatra: array{index: int, pada: int, name: string, nature: string, nature_name: string},
-     *     reasons: list<array{weight: float|int, type: string, text: string}>,
+     *     reasons: list<array{code: string, weight: float|int, type: string, params: array<string, mixed>, text: string}>,
      *     flags: list<string>,
+     *     flag_items: list<array{code: string, params: array<string, mixed>, text: string}>,
      *     moon_aspects: list<array{time: string, body: string, angle: int, aspect: string, weight: int}>,
      *     planet_aspects: list<array{a: string, b: string, angle: int, aspect: string, orb: float, weight: float}>
      * }
@@ -53,20 +54,28 @@ class DailyAstroSummaryService
         $raw = 0.0;
         $reasons = [];
         $flags = [];
+        $flagItems = [];
 
         if ($tithi['number'] === 15 || $tithi['number'] === 30) {
-            $flags[] = $tithi['number'] === 15 ? 'Full Moon: turning point' : 'New Moon: turning point';
+            $flagCode = $tithi['number'] === 15 ? 'full_moon_turning_point' : 'new_moon_turning_point';
+            $flagText = $tithi['number'] === 15 ? 'Full Moon: turning point' : 'New Moon: turning point';
+            $flags[] = $flagText;
+            $flagItems[] = ['code' => $flagCode, 'params' => ['tithi' => $tithi['name']], 'text' => $flagText];
             $reasons[] = [
+                'code' => 'tithi_turning_point',
                 'weight' => 0,
                 'type' => 'tithi',
+                'params' => ['tithi' => $tithi['name'], 'paksha' => $tithi['paksha']],
                 'text' => sprintf('%s (%s Paksha): trend may change', $tithi['name'], $tithi['paksha']),
             ];
         } else {
             $pakshaWeight = $tithi['shukla'] ? 10 : -10;
             $raw += $pakshaWeight;
             $reasons[] = [
+                'code' => $tithi['shukla'] ? 'tithi_waxing_moon' : 'tithi_waning_moon',
                 'weight' => $pakshaWeight,
                 'type' => 'tithi',
+                'params' => ['paksha' => $tithi['paksha'], 'tithi' => $tithi['name'], 'shukla' => $tithi['shukla']],
                 'text' => sprintf(
                     '%s Paksha, %s: %s',
                     $tithi['paksha'],
@@ -79,13 +88,16 @@ class DailyAstroSummaryService
         $nakshatraWeight = Astronomy::NATURE_WEIGHTS[$nakshatra['nature']];
         $raw += $nakshatraWeight;
         $reasons[] = [
+            'code' => 'nakshatra_nature',
             'weight' => $nakshatraWeight,
             'type' => 'nakshatra',
+            'params' => ['nakshatra' => $nakshatra['name'], 'nature' => $nakshatra['nature'], 'nature_name' => $nakshatra['nature_name']],
             'text' => sprintf('Moon Nakshatra %s (%s)', $nakshatra['name'], $nakshatra['nature_name']),
         ];
 
         if ($nakshatra['nature'] === 'C') {
             $flags[] = 'Chara Nakshatra: volatility';
+            $flagItems[] = ['code' => 'chara_nakshatra_volatility', 'params' => ['nakshatra' => $nakshatra['name']], 'text' => 'Chara Nakshatra: volatility'];
         }
 
         $moonAspects = [];
@@ -94,8 +106,10 @@ class DailyAstroSummaryService
             if ($weight !== 0) {
                 $raw += $weight;
                 $reasons[] = [
+                    'code' => 'moon_aspect',
                     'weight' => $weight,
                     'type' => 'moon_aspect',
+                    'params' => ['body' => $event['body'], 'angle' => $event['aspect']['angle'], 'aspect' => $event['aspect']['name']],
                     'text' => sprintf('Moon-%s %s', $event['body'], $event['aspect']['name']),
                 ];
             }
@@ -149,8 +163,10 @@ class DailyAstroSummaryService
                     if ($scaled != 0.0) {
                         $raw += $scaled;
                         $reasons[] = [
+                            'code' => 'planet_aspect',
                             'weight' => $scaled,
                             'type' => 'planet_aspect',
+                            'params' => ['a' => $a, 'b' => $b, 'angle' => $aspect['angle'], 'aspect' => $aspect['name'], 'orb' => round($orb, 1)],
                             'text' => sprintf('%s-%s %s (orb %.1f°)', $a, $b, $aspect['name'], $orb),
                         ];
                     }
@@ -160,6 +176,7 @@ class DailyAstroSummaryService
 
         if ($positions['Mercury']['retrograde']) {
             $flags[] = 'Mercury retrograde: volatility/confusion';
+            $flagItems[] = ['code' => 'mercury_retrograde_volatility', 'params' => ['planet' => 'Mercury'], 'text' => 'Mercury retrograde: volatility/confusion'];
         }
 
         foreach ($this->astronomy->moonPhases($jdStart - 4.0, $jdStart + 5.0) as $phase) {
@@ -167,9 +184,16 @@ class DailyAstroSummaryService
                 $raw -= 8;
                 $label = $phase['eclipse'] === 'solar' ? 'Solar' : 'Lunar';
                 $flags[] = $label.' eclipse near (±3 days)';
+                $flagItems[] = [
+                    'code' => 'eclipse_near',
+                    'params' => ['eclipse_type' => $phase['eclipse']],
+                    'text' => $label.' eclipse near (±3 days)',
+                ];
                 $reasons[] = [
+                    'code' => 'eclipse_near',
                     'weight' => -8,
                     'type' => 'eclipse',
+                    'params' => ['eclipse_type' => $phase['eclipse']],
                     'text' => 'Around '.strtolower($label).' eclipse time',
                 ];
             }
@@ -177,11 +201,17 @@ class DailyAstroSummaryService
 
         foreach ($this->astronomy->stations($jdStart - 3.0, $jdStart + 4.0) as $station) {
             if (abs($station['jd'] - $jdNoon) <= 1.5) {
-                $flags[] = sprintf(
+                $flagText = sprintf(
                     '%s %s: reversal window',
                     $station['body'],
                     $station['to'] === 'retro' ? 'turns retrograde' : 'turns direct',
                 );
+                $flags[] = $flagText;
+                $flagItems[] = [
+                    'code' => 'planet_station_reversal',
+                    'params' => ['planet' => $station['body'], 'direction' => $station['to'] === 'retro' ? 'retrograde' : 'direct'],
+                    'text' => $flagText,
+                ];
             }
         }
 
@@ -202,6 +232,7 @@ class DailyAstroSummaryService
             'nakshatra' => $nakshatra,
             'reasons' => $reasons,
             'flags' => $flags,
+            'flag_items' => $flagItems,
             'moon_aspects' => $moonAspects,
             'planet_aspects' => $planetAspects,
         ];

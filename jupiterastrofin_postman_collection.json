@@ -1,0 +1,1314 @@
+{
+  "info": {
+    "_postman_id": "6b1caec1-c296-4590-bd67-fd3602d4a93c",
+    "name": "JupiterAstroFin API v1",
+    "description": "Complete REST API collection (28 endpoints) for JupiterAstroFin authentication, locations, KP astrology, Panchak, Daily Format, Daily Prediction, Multi-Day Outlook, Positional 15 Rules, Book All, and All Astro modules. All API endpoints and response keys are standardized in English with machine codes/params for multi-language localization.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost/jupiterastrofin/public",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "country_id",
+      "value": "101",
+      "type": "string"
+    },
+    {
+      "key": "state_id",
+      "value": "4030",
+      "type": "string"
+    },
+    {
+      "key": "city_id",
+      "value": "133679",
+      "type": "string"
+    },
+    {
+      "key": "date",
+      "value": "2026-12-21",
+      "type": "string"
+    },
+    {
+      "key": "time",
+      "value": "09:15",
+      "type": "string"
+    },
+    {
+      "key": "from_date",
+      "value": "2026-12-21",
+      "type": "string"
+    },
+    {
+      "key": "to_date",
+      "value": "2026-12-25",
+      "type": "string"
+    },
+    {
+      "key": "good_houses",
+      "value": "2,7,10,11",
+      "type": "string"
+    },
+    {
+      "key": "bad_houses",
+      "value": "1,8,12",
+      "type": "string"
+    },
+    {
+      "key": "days",
+      "value": "10",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth & Account",
+      "description": "User authentication, password recovery, and profile management endpoints.",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.status === 100 && json.data && json.data.token) {",
+                  "    pm.collectionVariables.set('token', json.data.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"password\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "login"
+              ]
+            },
+            "description": "Authenticate a User-role account using email or username (`email` or `login` field) and issue a bearer token."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "logout"
+              ]
+            },
+            "description": "Revoke the currently authenticated user's API bearer token."
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/forgot-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forgot-password"
+              ]
+            },
+            "description": "Send a password reset token to an active user's email address."
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"token\": \"reset-token-from-email\",\n  \"password\": \"NewPassword123\",\n  \"password_confirmation\": \"NewPassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/reset-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reset-password"
+              ]
+            },
+            "description": "Complete password reset using the email reset token."
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"password\",\n  \"password\": \"NewPassword123\",\n  \"password_confirmation\": \"NewPassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/change-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "change-password"
+              ]
+            },
+            "description": "Update password for the currently logged-in user."
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "profile"
+              ]
+            },
+            "description": "Fetch the authenticated user's profile including validity metadata (`valid_until`, `validity_days_left`)."
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "first_name",
+                  "value": "John",
+                  "type": "text"
+                },
+                {
+                  "key": "last_name",
+                  "value": "Doe",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "johndoe",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "user@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "phone",
+                  "value": "9876543210",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "profile"
+              ]
+            },
+            "description": "Update profile details and optional avatar image (jpg/jpeg/png/webp, max 2 MB)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Locations",
+      "description": "Public country, state, city lookup and combined autocomplete endpoints.",
+      "item": [
+        {
+          "name": "List Countries",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/countries?per_page=50",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "countries"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "India",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "per_page",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Fetch paginated active countries with optional name filter."
+          }
+        },
+        {
+          "name": "Show Country",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/countries/{{country_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "countries",
+                "{{country_id}}"
+              ]
+            },
+            "description": "Fetch a single active country by ID."
+          }
+        },
+        {
+          "name": "List States by Country",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/states/{{country_id}}?per_page=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "states",
+                "{{country_id}}"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Gujarat",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "per_page",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Fetch paginated active states belonging to a country ID."
+          }
+        },
+        {
+          "name": "Search Cities",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/cities?search=Surat&per_page=25",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cities"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Surat"
+                },
+                {
+                  "key": "country_id",
+                  "value": "{{country_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "state_id",
+                  "value": "{{state_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "per_page",
+                  "value": "25"
+                }
+              ]
+            },
+            "description": "Search active cities globally or filtered by country_id / state_id."
+          }
+        },
+        {
+          "name": "List Cities by State",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/cities/{{state_id}}?per_page=50",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cities",
+                "{{state_id}}"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Surat",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "per_page",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Fetch paginated active cities belonging to a state ID."
+          }
+        },
+        {
+          "name": "Show City",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/city/{{city_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "city",
+                "{{city_id}}"
+              ]
+            },
+            "description": "Fetch a single city by ID including resolved latitude, longitude, and timezone."
+          }
+        },
+        {
+          "name": "Unified Location Search",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/locations/search?search=Surat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "locations",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Surat"
+                }
+              ]
+            },
+            "description": "Search countries, states, and cities together (minimum 2 characters)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "KP & Houses",
+      "description": "Krishnamurti Paddhati (KP) settings, cusp chart, intraday strength table, and multi-day KP range.",
+      "item": [
+        {
+          "name": "Get KP Settings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/kp/settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kp",
+                "settings"
+              ]
+            },
+            "description": "Returns saved `good_houses` and `bad_houses` formatted as readable labels (e.g. `Wealth / Money`) alongside `house_options` (`house`, `key`, `label`)."
+          }
+        },
+        {
+          "name": "Save KP Settings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"good_houses\": [2, 7, 10, 11],\n  \"bad_houses\": [1, 8, 12]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/kp/settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kp",
+                "settings"
+              ]
+            },
+            "description": "Save custom `good_houses` and `bad_houses` as integers (1-12) or house labels/comma-separated values. Stored internally as integers 1-12 and returned in responses as human-readable text."
+          }
+        },
+        {
+          "name": "KP Chart",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/kp/chart?date={{date}}&time={{time}}&city_id={{city_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kp",
+                "chart"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "time",
+                  "value": "{{time}}"
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                },
+                {
+                  "key": "good_houses",
+                  "value": "{{good_houses}}",
+                  "disabled": true
+                },
+                {
+                  "key": "bad_houses",
+                  "value": "{{bad_houses}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Calculate KP Placidus house cusps, ruling planets, favorable significators, and 9-planet table for the given date, required `time` (`HH:MM`), and `city_id`."
+          }
+        },
+        {
+          "name": "KP Intraday Table",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/kp/intraday?date={{date}}&city_id={{city_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kp",
+                "intraday"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                },
+                {
+                  "key": "time",
+                  "value": "{{time}}",
+                  "disabled": true
+                },
+                {
+                  "key": "good_houses",
+                  "value": "{{good_houses}}",
+                  "disabled": true
+                },
+                {
+                  "key": "bad_houses",
+                  "value": "{{bad_houses}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Calculate 15-minute KP intraday strength slots from 09:15 to 24:15 (`61` rows) with merged bullish/bearish/sideways windows."
+          }
+        },
+        {
+          "name": "KP Intraday Date Range",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/kp/intraday-range?from={{from_date}}&to={{to_date}}&city_id={{city_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "kp",
+                "intraday-range"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{from_date}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{to_date}}"
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                },
+                {
+                  "key": "good_houses",
+                  "value": "{{good_houses}}",
+                  "disabled": true
+                },
+                {
+                  "key": "bad_houses",
+                  "value": "{{bad_houses}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Fetch KP intraday summary across a date range (`from` to `to`, up to `config('kp.max_range_days')`)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Panchak & Summary",
+      "description": "Daily Panchak, monthly Panchak windows, and daily Astro/KP summary banner.",
+      "item": [
+        {
+          "name": "Panchak & KP Combined",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/panchak?date={{date}}&city_id={{city_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "panchak"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                },
+                {
+                  "key": "time",
+                  "value": "{{time}}",
+                  "disabled": true
+                },
+                {
+                  "key": "good_houses",
+                  "value": "{{good_houses}}",
+                  "disabled": true
+                },
+                {
+                  "key": "bad_houses",
+                  "value": "{{bad_houses}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Fetch today's Panchak status, monthly Panchak windows, daily Astro/KP summary, and KP planetary chart."
+          }
+        },
+        {
+          "name": "Panchak Month Windows",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/panchak/month?date={{date}}&city_id={{city_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "panchak",
+                "month"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "year",
+                  "value": "2026",
+                  "disabled": true
+                },
+                {
+                  "key": "month",
+                  "value": "12",
+                  "disabled": true
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                }
+              ]
+            },
+            "description": "Fetch all Panchak start/end windows for a month. Accepts either `date` or `year` + `month`."
+          }
+        },
+        {
+          "name": "Astro & KP Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/astro/summary?date={{date}}&city_id={{city_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "astro",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                },
+                {
+                  "key": "time",
+                  "value": "{{time}}",
+                  "disabled": true
+                },
+                {
+                  "key": "good_houses",
+                  "value": "{{good_houses}}",
+                  "disabled": true
+                },
+                {
+                  "key": "bad_houses",
+                  "value": "{{bad_houses}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Fetch the daily Astro and KP summary banner including structured `reasons[]` (`code`, `params`, `text`) and `flag_items[]` for multi-language rendering."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Astro Modules",
+      "description": "Core astrological market analysis endpoints normalized to English keys (`Daily Format`, `Daily Prediction`, `Outlook`, `Positional`, `Book All`, and `All`).",
+      "item": [
+        {
+          "name": "Daily Format",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/daily-format?date={{date}}&city_id={{city_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-format"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                },
+                {
+                  "key": "time",
+                  "value": "{{time}}",
+                  "disabled": true
+                },
+                {
+                  "key": "good_houses",
+                  "value": "{{good_houses}}",
+                  "disabled": true
+                },
+                {
+                  "key": "bad_houses",
+                  "value": "{{bad_houses}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Complete Daily Format breakdown including market summary, NIFTY/BANKNIFTY verdicts, intraday windows, kartari (`malefic_kartari`, `benefic_kartari`), bhadra (`residence`), structured warnings, planet strengths (`statuses` + `status_keys`), `planetary_transits` (`aspects`), and yogas (`d9_conjunctions`, `sign_exchanges`, `nakshatra_exchanges`, `adjacent_signs_2_12`, `sixth_eighth_6_8`)."
+          }
+        },
+        {
+          "name": "Daily Prediction",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/daily-prediction?date={{date}}&city_id={{city_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "daily-prediction"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                },
+                {
+                  "key": "time",
+                  "value": "{{time}}",
+                  "disabled": true
+                },
+                {
+                  "key": "good_houses",
+                  "value": "{{good_houses}}",
+                  "disabled": true
+                },
+                {
+                  "key": "bad_houses",
+                  "value": "{{bad_houses}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "26-section Daily Prediction analysis including `sarvatobhadra_vedha`, `moon_d9_conjunctions`, `moon_d9_intraday_changes`, `benefic_malefic_planets`, `planet_friendships`, `moon_sign_nature`, `mercury_status`, `zodiac_house_reference`, `other_d9_conjunctions`, `tithi_weekday_nakshatra`, `nakshatra_exchanges`, `intraday_planet_transitions`, `moon_malefic_kartari`, `moon_exchange`, `kp_and_panchang_status`, and `active_thumb_rules`."
+          }
+        },
+        {
+          "name": "Outlook",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/outlook?date={{date}}&city_id={{city_id}}&days={{days}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "outlook"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                },
+                {
+                  "key": "days",
+                  "value": "{{days}}"
+                },
+                {
+                  "key": "good_houses",
+                  "value": "{{good_houses}}",
+                  "disabled": true
+                },
+                {
+                  "key": "bad_houses",
+                  "value": "{{bad_houses}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Multi-day astrological market outlook (1 to 15 days; default 10) with morning/afternoon KP averages, astro score, Moon Nakshatra, and structured reasons/flag_items."
+          }
+        },
+        {
+          "name": "Positional",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/positional?date={{date}}&city_id={{city_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "positional"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                },
+                {
+                  "key": "time",
+                  "value": "{{time}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Evaluates all 15 Positional astrology rules, NIFTY/BANKNIFTY rule tallies, Moon Nakshatra daily signal, stelliums, retrograde planets, `sign_ingresses`, `malefic_kartari_planets`, and `slow_planet_conjunctions`."
+          }
+        },
+        {
+          "name": "Book All",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/book-all?date={{date}}&city_id={{city_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "book-all"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                },
+                {
+                  "key": "time",
+                  "value": "{{time}}",
+                  "disabled": true
+                },
+                {
+                  "key": "good_houses",
+                  "value": "{{good_houses}}",
+                  "disabled": true
+                },
+                {
+                  "key": "bad_houses",
+                  "value": "{{bad_houses}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Book All 15-section astrological research sheet: outer planets, Moon declination, apogee/perigee, `moon_sign_bias`, `planet_aspects`, `sector_signals`, `monthly_events`, `all_d9_conjunctions`, `sun_solstice_transition`, declination extrema, Gandmool, Gann levels, monthly calendar, monthly Bhadra, and Panchak."
+          }
+        },
+        {
+          "name": "All Astro Modules",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/all?date={{date}}&city_id={{city_id}}&days={{days}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "all"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}"
+                },
+                {
+                  "key": "city_id",
+                  "value": "{{city_id}}"
+                },
+                {
+                  "key": "days",
+                  "value": "{{days}}"
+                },
+                {
+                  "key": "time",
+                  "value": "{{time}}",
+                  "disabled": true
+                },
+                {
+                  "key": "good_houses",
+                  "value": "{{good_houses}}",
+                  "disabled": true
+                },
+                {
+                  "key": "bad_houses",
+                  "value": "{{bad_houses}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Unified astro-only payload combining `summary`, `kp`, `panchak`, `book_all`, `daily_format`, `daily_prediction`, `outlook`, and `positional` (zero stock/option data)."
+          }
+        }
+      ]
+    }
+  ]
+}

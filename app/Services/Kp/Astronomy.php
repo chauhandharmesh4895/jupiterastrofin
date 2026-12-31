@@ -395,16 +395,40 @@ class Astronomy
     }
 
     /**
-     * Return all 12 house options pairing integer storage values with text labels.
+     * Machine keys for each house (1-12) to support frontend/backend localization.
      *
-     * @return list<array{value: int, label: string}>
+     * @var array<int, string>
+     */
+    public const HOUSE_KEYS = [
+        1 => 'self_wealth_negation',
+        2 => 'wealth_money',
+        3 => 'courage_effort',
+        4 => 'happiness_property',
+        5 => 'children_speculation',
+        6 => 'disease_debt',
+        7 => 'business_partnership',
+        8 => 'sudden_loss_obstacles',
+        9 => 'fortune_luck',
+        10 => 'career_growth',
+        11 => 'profit_gains',
+        12 => 'expenses_losses',
+    ];
+
+    /**
+     * Return all 12 house options pairing integer storage values, translation keys, and English labels.
+     *
+     * @return list<array{value: int, key: string, label: string}>
      */
     public static function houseOptions(): array
     {
         $options = [];
 
         foreach (self::HOUSE_LABELS as $value => $label) {
-            $options[] = ['value' => $value, 'label' => $label];
+            $options[] = [
+                'value' => $value,
+                'key' => self::HOUSE_KEYS[$value],
+                'label' => $label,
+            ];
         }
 
         return $options;
@@ -503,7 +527,7 @@ class Astronomy
     /**
      * Detect Vishti (Bhadra) Karana between 09:15 and 15:45 in the given timezone.
      *
-     * @return array{from: string, to: string, vaas: string, signal: string}|null
+     * @return array{from: string, to: string, residence: string, signal: string}|null
      */
     public function bhadraWindow(string $date, string $timezone, int $moonSignIndex): ?array
     {
@@ -529,16 +553,16 @@ class Astronomy
             return null;
         }
 
-        $vaas = in_array($moonSignIndex, [3, 4, 10, 11], true)
-            ? 'Bhumi'
-            : (in_array($moonSignIndex, [0, 1, 2, 7], true) ? 'Swarga' : 'Patala');
+        $residence = in_array($moonSignIndex, [3, 4, 10, 11], true)
+            ? 'earth'
+            : (in_array($moonSignIndex, [0, 1, 2, 7], true) ? 'heaven' : 'netherworld');
 
-        $signal = $vaas === 'Bhumi' ? 'bearish' : ($vaas === 'Swarga' ? 'bullish' : 'sideways');
+        $signal = $residence === 'earth' ? 'bearish' : ($residence === 'heaven' ? 'bullish' : 'sideways');
 
         return [
             'from' => $from,
             'to' => $to,
-            'vaas' => $vaas,
+            'residence' => $residence,
             'signal' => $signal,
         ];
     }
