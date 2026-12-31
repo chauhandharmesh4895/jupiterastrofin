@@ -90,8 +90,8 @@
               "script": {
                 "exec": [
                   "const json = pm.response.json();",
-                  "if (json && json.status === 100 && json.data && json.data.token) {",
-                  "    pm.collectionVariables.set('token', json.data.token);",
+                  "if (json && json.status === 100 && json.data && json.data.access_token) {",
+                  "    pm.collectionVariables.set('token', json.data.access_token);",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -130,7 +130,7 @@
                 "login"
               ]
             },
-            "description": "Authenticate a User-role account using email or username (`email` or `login` field) and issue a bearer token."
+            "description": "Authenticate a User-role account using email or username (`email` or `login` field) and issue a bearer token returned as `data.access_token` alongside profile metadata (`valid_until`, `is_expired`, `remaining_days`)."
           }
         },
         {
@@ -288,7 +288,7 @@
                 "profile"
               ]
             },
-            "description": "Fetch the authenticated user's profile including validity metadata (`valid_until`, `validity_days_left`)."
+            "description": "Fetch the authenticated user's profile including validity metadata (`valid_until`, `is_expired`, `remaining_days`)."
           }
         },
         {
@@ -803,7 +803,7 @@
                 }
               ]
             },
-            "description": "Calculate 15-minute KP intraday strength slots from 09:15 to 24:15 (`61` rows) with merged bullish/bearish/sideways windows."
+            "description": "Calculate 15-minute KP intraday strength slots from 09:00 to 24:00 (`61` rows) with merged bullish/bearish/sideways windows."
           }
         },
         {
@@ -853,7 +853,7 @@
                 }
               ]
             },
-            "description": "Fetch KP intraday summary across a date range (`from` to `to`, up to `config('kp.max_range_days')`)."
+            "description": "Fetch KP intraday summary across a date range (`from` to `to`, up to `31` days per request)."
           }
         }
       ]
