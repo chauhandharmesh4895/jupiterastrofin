@@ -15,12 +15,15 @@
             ['email', 'Email', 'email', 'mail', true],
             ['phone', 'Phone', 'text', 'phone', false],
         ];
-        $defaultGoodStr = implode(',', $defaultGoodHouses);
-        $defaultBadStr = implode(',', $defaultBadHouses);
+        $selectedGood = array_map('intval', (array) old('good_houses', $defaultGoodHouses));
+        $selectedBad = array_map('intval', (array) old('bad_houses', $defaultBadHouses));
+        $defaultGoodLabels = implode(', ', \App\Services\Kp\Astronomy::formatHouses($defaultGoodHouses));
+        $defaultBadLabels = implode(', ', \App\Services\Kp\Astronomy::formatHouses($defaultBadHouses));
     @endphp
 
     <form method="POST" action="{{ route('admin.users.store') }}" enctype="multipart/form-data">
         @csrf
+        <input type="hidden" name="kp_houses_submitted" value="1">
 
         <div class="row">
             <div class="col-xl-8">
@@ -104,20 +107,30 @@
                         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                             <h5 class="mb-0"><i class="ti ti-planet me-1 text-primary"></i> KP Houses Settings</h5>
                             <button type="button" class="btn btn-sm btn-soft-secondary" id="reset-default-houses">
-                                Reset Default ({{ $defaultGoodStr }} / {{ $defaultBadStr }})
+                                Reset Default
                             </button>
                         </div>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label for="good_houses" class="form-label">Good Houses (1–12)</label>
-                                <input type="text" id="good_houses" name="good_houses" value="{{ old('good_houses', $defaultGoodStr) }}" class="form-control @error('good_houses') is-invalid @enderror" placeholder="2,7,10,11">
+                                <label for="good_houses" class="form-label">Good Houses (Bullish / Profit)</label>
+                                <select id="good_houses" name="good_houses[]" class="form-select @error('good_houses') is-invalid @enderror" data-toggle="select2" data-placeholder="Select Good Houses" multiple>
+                                    @foreach ($houseOptions as $option)
+                                        <option value="{{ $option['value'] }}" @selected(in_array($option['value'], $selectedGood, true))>{{ $option['label'] }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="form-text">Default: {{ $defaultGoodLabels }}</div>
                                 @error('good_houses')
                                     <div class="text-danger fs-sm mt-1">{{ $message }}</div>
                                 @enderror
                             </div>
                             <div class="col-md-6">
-                                <label for="bad_houses" class="form-label">Bad Houses (1–12)</label>
-                                <input type="text" id="bad_houses" name="bad_houses" value="{{ old('bad_houses', $defaultBadStr) }}" class="form-control @error('bad_houses') is-invalid @enderror" placeholder="1,8,12">
+                                <label for="bad_houses" class="form-label">Bad Houses (Bearish / Loss)</label>
+                                <select id="bad_houses" name="bad_houses[]" class="form-select @error('bad_houses') is-invalid @enderror" data-toggle="select2" data-placeholder="Select Bad Houses" multiple>
+                                    @foreach ($houseOptions as $option)
+                                        <option value="{{ $option['value'] }}" @selected(in_array($option['value'], $selectedBad, true))>{{ $option['label'] }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="form-text">Default: {{ $defaultBadLabels }}</div>
                                 @error('bad_houses')
                                     <div class="text-danger fs-sm mt-1">{{ $message }}</div>
                                 @enderror
@@ -172,6 +185,8 @@
             </div>
         </div>
     </form>
+
+    @include('admin.partials.select2')
 @endsection
 
 @push('scripts')
@@ -192,8 +207,8 @@
             });
 
             document.getElementById('reset-default-houses').addEventListener('click', function () {
-                document.getElementById('good_houses').value = @json($defaultGoodStr);
-                document.getElementById('bad_houses').value = @json($defaultBadStr);
+                $('#good_houses').val(@json(array_map('strval', $defaultGoodHouses))).trigger('change');
+                $('#bad_houses').val(@json(array_map('strval', $defaultBadHouses))).trigger('change');
             });
 
             const input = document.getElementById('image');

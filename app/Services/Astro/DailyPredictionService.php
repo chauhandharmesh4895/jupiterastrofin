@@ -61,24 +61,6 @@ class DailyPredictionService
         'Saturn' => [9, 10],
     ];
 
-    /**
-     * @var array<int, string>
-     */
-    private const HOUSE_MEANINGS = [
-        1 => 'Body',
-        2 => 'Wealth',
-        3 => 'Courage',
-        4 => 'Happiness',
-        5 => 'Children / Speculation',
-        6 => 'Disease / Debt',
-        7 => 'Partnership',
-        8 => 'Sudden / Mortality',
-        9 => 'Fortune',
-        10 => 'Karma',
-        11 => 'Gains',
-        12 => 'Expenses',
-    ];
-
     public function __construct(
         private Astronomy $astronomy,
         private KpCalculator $calculator,
@@ -137,8 +119,8 @@ class DailyPredictionService
             'longitude' => $place['longitude'],
             'timezone' => $timezone,
             'market_closed' => $intraday['market_closed'],
-            'good_houses' => $goodHouses,
-            'bad_houses' => $badHouses,
+            'good_houses' => Astronomy::formatHouses($goodHouses),
+            'bad_houses' => Astronomy::formatHouses($badHouses),
             'day_lord' => $this->bodySnapshot($snapshot['day_lord'], $longitudes),
             'nakshatra_lord' => [
                 ...$this->bodySnapshot($snapshot['nakshatra_lord'], $longitudes),
@@ -497,7 +479,7 @@ class DailyPredictionService
 
         return [
             'signs' => $signs,
-            'houses' => self::HOUSE_MEANINGS,
+            'houses' => Astronomy::HOUSE_LABELS,
         ];
     }
 

@@ -95,14 +95,16 @@ class KpInputResolver
     }
 
     /**
-     * Parse and validate a list or delimited string of unique house numbers from 1 to 12.
+     * Parse and validate a list or delimited string of unique houses (numbers 1-12 or exact house labels).
      *
      * @return list<int>
      */
     public function parseHouses(mixed $value, string $field): array
     {
         if (is_string($value)) {
-            $parts = preg_split('/[,\s]+/', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $parts = str_contains($value, ',')
+                ? array_values(array_filter(array_map('trim', explode(',', $value)), fn (string $item): bool => $item !== ''))
+                : (preg_split('/\s+/', trim($value), -1, PREG_SPLIT_NO_EMPTY) ?: []);
         } elseif (is_array($value)) {
             $parts = $value;
         } else {
@@ -111,16 +113,24 @@ class KpInputResolver
             ]);
         }
 
+        $labelMap = [];
+        foreach (Astronomy::HOUSE_LABELS as $number => $label) {
+            $labelMap[strtolower($label)] = $number;
+        }
+
         $houses = [];
 
         foreach ($parts as $part) {
-            if (! is_numeric($part) || (int) $part != $part || (int) $part < 1 || (int) $part > 12) {
+            if (is_numeric($part) && (int) $part == $part && (int) $part >= 1 && (int) $part <= 12) {
+                $house = (int) $part;
+            } elseif (is_string($part) && isset($labelMap[strtolower(trim($part))])) {
+                $house = $labelMap[strtolower(trim($part))];
+            } else {
                 throw ValidationException::withMessages([
                     $field => ['House numbers must be unique integers from 1 to 12.'],
                 ]);
             }
 
-            $house = (int) $part;
             if (! in_array($house, $houses, true)) {
                 $houses[] = $house;
             }

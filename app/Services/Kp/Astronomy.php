@@ -103,6 +103,26 @@ class Astronomy
     ];
 
     /**
+     * Human-readable astrological meanings for each house (1-12).
+     *
+     * @var array<int, string>
+     */
+    public const HOUSE_LABELS = [
+        1 => 'Self / Wealth Negation',
+        2 => 'Wealth / Money',
+        3 => 'Courage / Effort',
+        4 => 'Happiness / Property',
+        5 => 'Children / Speculation',
+        6 => 'Disease / Debt',
+        7 => 'Business / Partnership',
+        8 => 'Sudden Loss / Obstacles',
+        9 => 'Fortune / Luck',
+        10 => 'Career / Growth',
+        11 => 'Profit / Gains',
+        12 => 'Expenses / Losses',
+    ];
+
+    /**
      * @var list<array{angle: int, name: string, kind: string}>
      */
     public const ASPECTS = [
@@ -358,6 +378,36 @@ class Astronomy
         }
 
         return false;
+    }
+
+    /**
+     * Convert stored house numbers (1-12) to readable text labels.
+     *
+     * @param  list<int>  $houses
+     * @return list<string>
+     */
+    public static function formatHouses(array $houses): array
+    {
+        return array_values(array_map(
+            fn (int $house): string => self::HOUSE_LABELS[$house] ?? (string) $house,
+            $houses,
+        ));
+    }
+
+    /**
+     * Return all 12 house options pairing integer storage values with text labels.
+     *
+     * @return list<array{value: int, label: string}>
+     */
+    public static function houseOptions(): array
+    {
+        $options = [];
+
+        foreach (self::HOUSE_LABELS as $value => $label) {
+            $options[] = ['value' => $value, 'label' => $label];
+        }
+
+        return $options;
     }
 
     /**

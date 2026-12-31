@@ -10,6 +10,7 @@ use App\Services\Astro\DailyPredictionService;
 use App\Services\Astro\OutlookService;
 use App\Services\Astro\PanchakService;
 use App\Services\Astro\PositionalService;
+use App\Services\Kp\Astronomy;
 use App\Services\Kp\KpCalculator;
 use App\Services\Kp\KpInputResolver;
 use Carbon\CarbonImmutable;
@@ -55,8 +56,8 @@ class AstroPreviewController extends Controller
             'date' => ['nullable', 'date_format:Y-m-d'],
             'time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$|^24:00$/'],
             'city_id' => ['nullable', 'integer', 'min:1'],
-            'good_houses' => ['nullable', 'string'],
-            'bad_houses' => ['nullable', 'string'],
+            'good_houses' => ['nullable'],
+            'bad_houses' => ['nullable'],
             'days' => ['nullable', 'integer', 'between:1,15'],
             'tab' => ['nullable', Rule::in(array_keys(self::TABS))],
         ]);
@@ -66,10 +67,10 @@ class AstroPreviewController extends Controller
         $days = isset($validated['days']) ? (int) $validated['days'] : 10;
         $tab = $validated['tab'] ?? 'panchak';
 
-        $good = filled($validated['good_houses'] ?? null)
+        $good = ($validated['good_houses'] ?? null) !== null && $validated['good_houses'] !== ''
             ? $this->inputs->parseHouses($validated['good_houses'], 'good_houses')
             : config('kp.default_good_houses');
-        $bad = filled($validated['bad_houses'] ?? null)
+        $bad = ($validated['bad_houses'] ?? null) !== null && $validated['bad_houses'] !== ''
             ? $this->inputs->parseHouses($validated['bad_houses'], 'bad_houses')
             : config('kp.default_bad_houses');
         $bad = array_values(array_filter($bad, fn (int $h): bool => ! in_array($h, $good, true)));
@@ -110,8 +111,11 @@ class AstroPreviewController extends Controller
             'date' => $date,
             'time' => $time ?? $resolvedTime,
             'days' => $days,
+            'goodHouses' => $good,
+            'badHouses' => $bad,
             'goodHousesStr' => implode(',', $good),
             'badHousesStr' => implode(',', $bad),
+            'houseOptions' => Astronomy::houseOptions(),
             'place' => $place,
             'payload' => $payload,
         ]);

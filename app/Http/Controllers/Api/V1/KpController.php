@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\KpSetting;
+use App\Services\Kp\Astronomy;
 use App\Services\Kp\KpCalculator;
 use App\Services\Kp\KpInputResolver;
 use Carbon\CarbonImmutable;
@@ -87,10 +88,13 @@ class KpController extends Controller
     public function settings(Request $request): JsonResponse
     {
         $setting = $request->user()->kpSetting;
+        $good = $setting?->good_houses ?? config('kp.default_good_houses');
+        $bad = $setting?->bad_houses ?? config('kp.default_bad_houses');
 
         return api_success('KP settings fetched successfully.', [
-            'good_houses' => $setting?->good_houses ?? config('kp.default_good_houses'),
-            'bad_houses' => $setting?->bad_houses ?? config('kp.default_bad_houses'),
+            'good_houses' => Astronomy::formatHouses($good),
+            'bad_houses' => Astronomy::formatHouses($bad),
+            'house_options' => Astronomy::houseOptions(),
         ]);
     }
 
@@ -119,8 +123,8 @@ class KpController extends Controller
         });
 
         return api_success('KP settings saved successfully.', [
-            'good_houses' => $setting->good_houses,
-            'bad_houses' => $setting->bad_houses,
+            'good_houses' => Astronomy::formatHouses($setting->good_houses),
+            'bad_houses' => Astronomy::formatHouses($setting->bad_houses),
         ]);
     }
 }

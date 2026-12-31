@@ -134,8 +134,8 @@ class DailyFormatService
             'longitude' => $place['longitude'],
             'timezone' => $timezone,
             'market_closed' => $intraday['market_closed'],
-            'good_houses' => $goodHouses,
-            'bad_houses' => $badHouses,
+            'good_houses' => Astronomy::formatHouses($goodHouses),
+            'bad_houses' => Astronomy::formatHouses($badHouses),
             'summary' => [
                 'astro' => $astroSummary,
                 'kp' => [

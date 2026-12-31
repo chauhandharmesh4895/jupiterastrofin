@@ -48,9 +48,13 @@
                 <span class="text-muted">Member Since</span>
                 <span class="fw-semibold">{{ $profileUser->created_at?->format('M d, Y') ?: '-' }}</span>
             </div>
-            <div class="d-flex justify-content-between gap-2 fs-sm">
+            <div class="d-flex justify-content-between gap-2 fs-sm mb-1">
                 <span class="text-muted">Last Login</span>
                 <span class="fw-semibold">{{ $profileUser->last_login?->format('M d, Y h:i A') ?: '-' }}</span>
+            </div>
+            <div class="text-start fs-sm mt-2 pt-2 border-top border-dashed">
+                <div class="text-muted mb-1">Good Houses: <span class="text-success fw-semibold">{{ implode(', ', \App\Services\Kp\Astronomy::formatHouses($profileUser->kpSetting?->good_houses ?? config('kp.default_good_houses'))) }}</span></div>
+                <div class="text-muted">Bad Houses: <span class="text-danger fw-semibold">{{ implode(', ', \App\Services\Kp\Astronomy::formatHouses($profileUser->kpSetting?->bad_houses ?? config('kp.default_bad_houses'))) }}</span></div>
             </div>
         @endif
 

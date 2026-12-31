@@ -45,12 +45,20 @@
 
                 <div class="col-md-2">
                     <label for="good_houses" class="form-label">Good Houses</label>
-                    <input type="text" id="good_houses" name="good_houses" value="{{ $goodHousesStr }}" class="form-control">
+                    <select id="good_houses" name="good_houses[]" class="form-select" data-toggle="select2" data-placeholder="Select Good Houses" multiple>
+                        @foreach ($houseOptions as $option)
+                            <option value="{{ $option['value'] }}" @selected(in_array($option['value'], $goodHouses, true))>{{ $option['label'] }}</option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div class="col-md-2">
                     <label for="bad_houses" class="form-label">Bad Houses</label>
-                    <input type="text" id="bad_houses" name="bad_houses" value="{{ $badHousesStr }}" class="form-control">
+                    <select id="bad_houses" name="bad_houses[]" class="form-select" data-toggle="select2" data-placeholder="Select Bad Houses" multiple>
+                        @foreach ($houseOptions as $option)
+                            <option value="{{ $option['value'] }}" @selected(in_array($option['value'], $badHouses, true))>{{ $option['label'] }}</option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div class="col-md-1">

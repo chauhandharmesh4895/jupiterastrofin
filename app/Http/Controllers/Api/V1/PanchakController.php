@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Services\Astro\DailyAstroSummaryService;
 use App\Services\Astro\PanchakService;
+use App\Services\Kp\Astronomy;
 use App\Services\Kp\KpCalculator;
 use App\Services\Kp\KpInputResolver;
 use Illuminate\Http\JsonResponse;
@@ -42,8 +43,8 @@ class PanchakController extends Controller
             'longitude' => $place['longitude'],
             'timezone' => $place['timezone'],
             'market_closed' => $kpChart['market_closed'],
-            'good_houses' => $houses['good'],
-            'bad_houses' => $houses['bad'],
+            'good_houses' => Astronomy::formatHouses($houses['good']),
+            'bad_houses' => Astronomy::formatHouses($houses['bad']),
             'panchak_today' => $this->panchak->today($input['date'], $time, $place['timezone']),
             'month_panchak' => $this->panchak->monthWindows($year, $month, $place['timezone']),
             'summary' => $summary['summary'],
@@ -95,8 +96,8 @@ class PanchakController extends Controller
             'city' => $place['name'],
             'timezone' => $place['timezone'],
             'market_closed' => $summary['market_closed'],
-            'good_houses' => $houses['good'],
-            'bad_houses' => $houses['bad'],
+            'good_houses' => Astronomy::formatHouses($houses['good']),
+            'bad_houses' => Astronomy::formatHouses($houses['bad']),
             ...$summary['summary'],
         ]);
     }

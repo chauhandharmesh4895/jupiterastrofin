@@ -94,8 +94,8 @@ class BookBadhuService
             'longitude' => $place['longitude'],
             'timezone' => $timezone,
             'market_closed' => $intraday['market_closed'],
-            'good_houses' => $goodHouses,
-            'bad_houses' => $badHouses,
+            'good_houses' => Astronomy::formatHouses($goodHouses),
+            'bad_houses' => Astronomy::formatHouses($badHouses),
             'verdict' => $verdicts['verdict'],
             'index_verdicts' => [
                 'nifty' => $verdicts['nifty'],

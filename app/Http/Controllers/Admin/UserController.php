@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\KpSetting;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Kp\Astronomy;
 use App\Services\Kp\KpInputResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -32,6 +34,7 @@ class UserController extends Controller
         return view('admin.users.create', [
             'defaultGoodHouses' => config('kp.default_good_houses'),
             'defaultBadHouses' => config('kp.default_bad_houses'),
+            'houseOptions' => Astronomy::houseOptions(),
         ]);
     }
 
@@ -48,12 +51,21 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'status' => ['required', Rule::in([User::STATUS_INACTIVE, User::STATUS_ACTIVE])],
             'valid_until' => ['nullable', 'date'],
-            'good_houses' => ['nullable', 'string'],
-            'bad_houses' => ['nullable', 'string'],
+            'good_houses' => ['nullable'],
+            'bad_houses' => ['nullable'],
             'image' => image_upload_rules(),
         ]);
 
-        $houses = $this->resolveHouses($data['good_houses'] ?? null, $data['bad_houses'] ?? null);
+        if ($request->boolean('kp_houses_submitted')) {
+            $houses = $this->resolveHouses($data['good_houses'] ?? [], $data['bad_houses'] ?? []);
+            if ($houses['good'] === [] && $houses['bad'] === []) {
+                throw ValidationException::withMessages([
+                    'good_houses' => ['Select at least one good or bad house.'],
+                ]);
+            }
+        } else {
+            $houses = $this->resolveHouses($data['good_houses'] ?? null, $data['bad_houses'] ?? null);
+        }
 
         $user = new User([
             'first_name' => $data['first_name'],
@@ -93,6 +105,7 @@ class UserController extends Controller
             'user' => $user,
             'goodHouses' => $user->kpSetting?->good_houses ?? config('kp.default_good_houses'),
             'badHouses' => $user->kpSetting?->bad_houses ?? config('kp.default_bad_houses'),
+            'houseOptions' => Astronomy::houseOptions(),
         ]);
     }
 
@@ -108,13 +121,20 @@ class UserController extends Controller
             ...phone_rules($request, 'phone', $user->id),
             'status' => ['required', Rule::in([User::STATUS_INACTIVE, User::STATUS_ACTIVE])],
             'valid_until' => ['nullable', 'date'],
-            'good_houses' => ['nullable', 'string'],
-            'bad_houses' => ['nullable', 'string'],
+            'good_houses' => ['nullable'],
+            'bad_houses' => ['nullable'],
             'image' => image_upload_rules(),
         ]);
 
         $houses = null;
-        if ($request->exists('good_houses') || $request->exists('bad_houses')) {
+        if ($request->boolean('kp_houses_submitted')) {
+            $houses = $this->resolveHouses($data['good_houses'] ?? [], $data['bad_houses'] ?? []);
+            if ($houses['good'] === [] && $houses['bad'] === []) {
+                throw ValidationException::withMessages([
+                    'good_houses' => ['Select at least one good or bad house.'],
+                ]);
+            }
+        } elseif ($request->exists('good_houses') || $request->exists('bad_houses')) {
             $houses = $this->resolveHouses(
                 $data['good_houses'] ?? null,
                 $data['bad_houses'] ?? null,
@@ -218,12 +238,12 @@ class UserController extends Controller
      * @param  list<int>|null  $fallbackBad
      * @return array{good: list<int>, bad: list<int>}
      */
-    private function resolveHouses(?string $goodInput, ?string $badInput, ?array $fallbackGood = null, ?array $fallbackBad = null): array
+    private function resolveHouses(mixed $goodInput, mixed $badInput, ?array $fallbackGood = null, ?array $fallbackBad = null): array
     {
-        $good = filled($goodInput)
+        $good = $goodInput !== null && $goodInput !== ''
             ? $this->inputs->parseHouses($goodInput, 'good_houses')
             : ($fallbackGood ?? config('kp.default_good_houses'));
-        $bad = filled($badInput)
+        $bad = $badInput !== null && $badInput !== ''
             ? $this->inputs->parseHouses($badInput, 'bad_houses')
             : ($fallbackBad ?? config('kp.default_bad_houses'));
 

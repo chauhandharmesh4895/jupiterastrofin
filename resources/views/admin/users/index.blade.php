@@ -104,10 +104,10 @@
                                 </td>
                                 <td>
                                     @if ($good !== null || $bad !== null)
-                                        <small class="text-success fw-semibold">G: {{ implode(',', $good ?? config('kp.default_good_houses')) }}</small><br>
-                                        <small class="text-danger fw-semibold">B: {{ implode(',', $bad ?? config('kp.default_bad_houses')) }}</small>
+                                        <small class="text-success fw-semibold d-block">Good: {{ implode(', ', \App\Services\Kp\Astronomy::formatHouses($good ?? config('kp.default_good_houses'))) }}</small>
+                                        <small class="text-danger fw-semibold d-block">Bad: {{ implode(', ', \App\Services\Kp\Astronomy::formatHouses($bad ?? config('kp.default_bad_houses'))) }}</small>
                                     @else
-                                        <span class="badge bg-secondary-subtle text-secondary">Default</span>
+                                        <span class="badge bg-secondary-subtle text-secondary">Default ({{ implode(', ', \App\Services\Kp\Astronomy::formatHouses(config('kp.default_good_houses'))) }})</span>
                                     @endif
                                 </td>
                                 <td data-order="{{ $user->last_login?->timestamp ?? 0 }}">{{ $user->last_login?->format('M d, Y h:i A') ?? '-' }}</td>

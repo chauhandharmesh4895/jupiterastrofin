@@ -116,8 +116,8 @@ class OutlookService
             'latitude' => $place['latitude'],
             'longitude' => $place['longitude'],
             'timezone' => $timezone,
-            'good_houses' => $goodHouses,
-            'bad_houses' => $badHouses,
+            'good_houses' => Astronomy::formatHouses($goodHouses),
+            'bad_houses' => Astronomy::formatHouses($badHouses),
             'days' => $items,
         ];
     }
