@@ -2,9 +2,11 @@
 
 @section('title', 'Dashboard')
 
-@section('content')
+@section('page-title')
     @include('admin.partials.page-title', ['title' => 'Dashboard', 'currentOnly' => true])
+@endsection
 
+@section('content')
     <div class="row g-3">
         <div class="col-sm-6 col-md-3 col-12">
             <div class="card">

@@ -2,6 +2,10 @@
 
 @section('title', 'Mail Setting')
 
+@section('page-title')
+    @include('admin.partials.page-title', ['title' => 'Mail Setting'])
+@endsection
+
 @section('content')
     @php
         $hasSavedPassword = filled($mailCredential->getRawOriginal('mail_password'));
@@ -9,8 +13,6 @@
         $selectedStatus = (int) old('status', $mailCredential->status ?? 0);
         $selectedEncryption = old('mail_encryption', $mailCredential->mail_encryption ?: 'tls');
     @endphp
-
-    @include('admin.partials.page-title', ['title' => 'Mail Setting'])
 
     <form method="POST" action="{{ route('admin.mail-credentials.update') }}">
         @csrf

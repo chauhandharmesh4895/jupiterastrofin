@@ -2,6 +2,10 @@
 
 @section('title', 'Site Setting')
 
+@section('page-title')
+    @include('admin.partials.page-title', ['title' => 'Site Setting'])
+@endsection
+
 @push('styles')
     <style>
         .brand-preview {
@@ -133,8 +137,6 @@
             'favicon' => ['Favicon', '#f4f6fa', 'favicon.ico', '.ico,.jpg,.jpeg,.png,.webp'],
         ];
     @endphp
-
-    @include('admin.partials.page-title', ['title' => 'Site Setting'])
 
     <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data">
         @csrf

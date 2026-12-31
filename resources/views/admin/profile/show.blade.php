@@ -2,6 +2,10 @@
 
 @section('title', 'Profile')
 
+@section('page-title')
+    @include('admin.partials.page-title', ['title' => 'Profile'])
+@endsection
+
 @section('content')
     @php
         $sections = [
@@ -31,8 +35,6 @@
             ],
         ];
     @endphp
-
-    @include('admin.partials.page-title', ['title' => 'Profile'])
 
     <div class="row">
         <div class="col-xl-8">

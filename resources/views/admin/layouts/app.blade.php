@@ -93,16 +93,22 @@
         @include('admin.layouts.sidebar')
         <div class="content-page">
             <div class="container-fluid">
+                @php($hasPageTitle = false)
+                @hasSection('page-title')
+                    @php($hasPageTitle = true)
+                    @yield('page-title')
+                @endif
+
                 @if (session('success'))
-                    <div class="alert alert-success">{{ session('success') }}</div>
+                    <div @class(['alert alert-success', 'mt-3' => ! $hasPageTitle])>{{ session('success') }}</div>
                 @endif
 
                 @if (session('error'))
-                    <div class="alert alert-danger">{{ session('error') }}</div>
+                    <div @class(['alert alert-danger', 'mt-3' => ! $hasPageTitle])>{{ session('error') }}</div>
                 @endif
 
                 @if ($errors->any())
-                    <div class="alert alert-danger">
+                    <div @class(['alert alert-danger', 'mt-3' => ! $hasPageTitle])>
                         <ul class="mb-0">
                             @foreach ($errors->all() as $error)
                                 <li>{{ $error }}</li>

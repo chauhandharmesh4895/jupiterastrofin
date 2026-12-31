@@ -2,6 +2,10 @@
 
 @section('title', 'Edit User')
 
+@section('page-title')
+    @include('admin.partials.page-title', ['title' => 'Edit User', 'parent' => 'Users', 'parentUrl' => route('admin.users.index')])
+@endsection
+
 @section('content')
     @php
         $fields = [
@@ -13,8 +17,6 @@
         ];
         $selectedStatus = (int) old('status', $user->status);
     @endphp
-
-    @include('admin.partials.page-title', ['title' => 'Edit User', 'parent' => 'Users', 'parentUrl' => route('admin.users.index')])
 
     <form method="POST" action="{{ route('admin.users.update', $user) }}" enctype="multipart/form-data">
         @csrf

@@ -22,12 +22,17 @@ class AdminAccountTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.profile'))->assertOk()->assertSee('Old');
 
-        $this->actingAs($admin)->put(route('admin.profile.update'), [
+        $this->actingAs($admin)->followingRedirects()->put(route('admin.profile.update'), [
             'first_name' => 'New',
             'last_name' => 'Admin',
             'email' => $admin->email,
             'phone' => '9999999999',
-        ])->assertRedirect(route('admin.profile'));
+        ])->assertOk()->assertSeeInOrder([
+            'page-title-head',
+            'alert alert-success',
+            'Profile updated successfully.',
+            'Personal Information',
+        ], false);
 
         $this->assertSame('New', $admin->fresh()->first_name);
     }

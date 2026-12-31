@@ -2,6 +2,10 @@
 
 @section('title', 'Edit Profile')
 
+@section('page-title')
+    @include('admin.partials.page-title', ['title' => 'Edit Profile', 'parent' => 'Profile', 'parentUrl' => route('admin.profile')])
+@endsection
+
 @section('content')
     @php
         $fields = [
@@ -12,8 +16,6 @@
             ['phone', 'Phone', 'text', 'phone', false],
         ];
     @endphp
-
-    @include('admin.partials.page-title', ['title' => 'Edit Profile', 'parent' => 'Profile', 'parentUrl' => route('admin.profile')])
 
     <form method="POST" action="{{ route('admin.profile.update') }}" enctype="multipart/form-data">
         @csrf

@@ -2,6 +2,10 @@
 
 @section('title', 'Change Password')
 
+@section('page-title')
+    @include('admin.partials.page-title', ['title' => 'Change Password', 'parent' => 'Profile', 'parentUrl' => route('admin.profile')])
+@endsection
+
 @section('content')
     @php
         $fields = [
@@ -10,8 +14,6 @@
             ['password_confirmation', 'Confirm Password', 'lock-check', 'Confirm New Password', 'new-password', 'col-md-6'],
         ];
     @endphp
-
-    @include('admin.partials.page-title', ['title' => 'Change Password', 'parent' => 'Profile', 'parentUrl' => route('admin.profile')])
 
     <div class="row">
         <div class="col-xl-8">

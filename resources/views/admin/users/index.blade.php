@@ -2,6 +2,10 @@
 
 @section('title', 'Users')
 
+@section('page-title')
+    @include('admin.partials.page-title', ['title' => 'Users'])
+@endsection
+
 @section('content')
     @php
         $totalUsers = $users->count();
@@ -12,8 +16,6 @@
             ['Inactive Users', $totalUsers - $activeUsers, 'user-off', 'danger'],
         ];
     @endphp
-
-    @include('admin.partials.page-title', ['title' => 'Users'])
 
     <div class="row g-2 g-md-3">
         @foreach ($stats as [$label, $count, $icon, $color])
