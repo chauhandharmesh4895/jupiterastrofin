@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\KpSetting;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Kp\KpInputResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,18 +14,86 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    public function __construct(private KpInputResolver $inputs) {}
+
     public function index(): View
     {
         return view('admin.users.index', [
-            'users' => User::query()->where('role_id', Role::USER)->latest()->get(),
+            'users' => User::query()
+                ->where('role_id', Role::USER)
+                ->with('kpSetting')
+                ->latest()
+                ->get(),
         ]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.users.create', [
+            'defaultGoodHouses' => config('kp.default_good_houses'),
+            'defaultBadHouses' => config('kp.default_bad_houses'),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $phoneRules = phone_rules($request, 'phone');
+
+        $data = $request->validate([
+            'first_name' => ['required', 'string', 'max:191'],
+            'last_name' => ['nullable', 'string', 'max:191'],
+            'username' => username_rules($request),
+            'email' => ['required', 'email', 'max:191', Rule::unique('users', 'email')],
+            'phone' => [...$phoneRules['phone'], Rule::unique('users', 'phone')],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'status' => ['required', Rule::in([User::STATUS_INACTIVE, User::STATUS_ACTIVE])],
+            'valid_until' => ['nullable', 'date'],
+            'good_houses' => ['nullable', 'string'],
+            'bad_houses' => ['nullable', 'string'],
+            'image' => image_upload_rules(),
+        ]);
+
+        $houses = $this->resolveHouses($data['good_houses'] ?? null, $data['bad_houses'] ?? null);
+
+        $user = new User([
+            'first_name' => $data['first_name'],
+            'last_name' => $data['last_name'] ?? null,
+            'username' => $data['username'] ?? null,
+            'email' => $data['email'],
+            'phone' => $data['phone'] ?? null,
+            'password' => $data['password'],
+        ]);
+        $user->role_id = Role::USER;
+        $user->status = (int) $data['status'];
+        $user->valid_until = $data['valid_until'] ?? null;
+
+        if ($request->hasFile('image')) {
+            $user->image = store_public_upload($request->file('image'), 'images/users');
+        }
+
+        $user->save();
+
+        KpSetting::query()->updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'good_houses' => $houses['good'],
+                'bad_houses' => $houses['bad'],
+            ],
+        );
+
+        return redirect()->route('admin.users.index')->with('success', 'User created successfully.');
     }
 
     public function edit(User $user): View
     {
         $this->ensureManagedUser($user);
+        $user->loadMissing('kpSetting');
 
-        return view('admin.users.edit', ['user' => $user]);
+        return view('admin.users.edit', [
+            'user' => $user,
+            'goodHouses' => $user->kpSetting?->good_houses ?? config('kp.default_good_houses'),
+            'badHouses' => $user->kpSetting?->bad_houses ?? config('kp.default_bad_houses'),
+        ]);
     }
 
     public function update(Request $request, User $user): RedirectResponse
@@ -37,8 +107,21 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:191', Rule::unique('users')->ignore($user->id)],
             ...phone_rules($request, 'phone', $user->id),
             'status' => ['required', Rule::in([User::STATUS_INACTIVE, User::STATUS_ACTIVE])],
+            'valid_until' => ['nullable', 'date'],
+            'good_houses' => ['nullable', 'string'],
+            'bad_houses' => ['nullable', 'string'],
             'image' => image_upload_rules(),
         ]);
+
+        $houses = null;
+        if ($request->exists('good_houses') || $request->exists('bad_houses')) {
+            $houses = $this->resolveHouses(
+                $data['good_houses'] ?? null,
+                $data['bad_houses'] ?? null,
+                $user->kpSetting?->good_houses ?? config('kp.default_good_houses'),
+                $user->kpSetting?->bad_houses ?? config('kp.default_bad_houses'),
+            );
+        }
 
         $user->fill([
             'first_name' => $data['first_name'],
@@ -48,6 +131,10 @@ class UserController extends Controller
             'phone' => $data['phone'] ?? null,
         ]);
         $user->status = (int) $data['status'];
+
+        if ($request->exists('valid_until')) {
+            $user->valid_until = $data['valid_until'] ?? null;
+        }
 
         if ($user->status === User::STATUS_INACTIVE) {
             $user->access_token = null;
@@ -59,6 +146,16 @@ class UserController extends Controller
         }
 
         $user->save();
+
+        if ($houses !== null) {
+            KpSetting::query()->updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'good_houses' => $houses['good'],
+                    'bad_houses' => $houses['bad'],
+                ],
+            );
+        }
 
         return redirect()->route('admin.users.edit', $user)->with('success', 'User updated successfully.');
     }
@@ -114,5 +211,24 @@ class UserController extends Controller
     private function ensureManagedUser(User $user): void
     {
         abort_unless($user->role_id === Role::USER, 404);
+    }
+
+    /**
+     * @param  list<int>|null  $fallbackGood
+     * @param  list<int>|null  $fallbackBad
+     * @return array{good: list<int>, bad: list<int>}
+     */
+    private function resolveHouses(?string $goodInput, ?string $badInput, ?array $fallbackGood = null, ?array $fallbackBad = null): array
+    {
+        $good = filled($goodInput)
+            ? $this->inputs->parseHouses($goodInput, 'good_houses')
+            : ($fallbackGood ?? config('kp.default_good_houses'));
+        $bad = filled($badInput)
+            ? $this->inputs->parseHouses($badInput, 'bad_houses')
+            : ($fallbackBad ?? config('kp.default_bad_houses'));
+
+        $bad = array_values(array_filter($bad, fn (int $house): bool => ! in_array($house, $good, true)));
+
+        return ['good' => array_values($good), 'bad' => array_values($bad)];
     }
 }

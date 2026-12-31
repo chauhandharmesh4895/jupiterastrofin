@@ -79,6 +79,36 @@
                     </a>
                 </li>
 
+                <li class="side-nav-title mt-2">Astrology &amp; Data</li>
+
+                <li class="side-nav-item {{ request()->routeIs('admin.astro.*') ? 'active' : '' }}">
+                    <a href="{{ route('admin.astro.preview') }}" class="side-nav-link">
+                        <span class="menu-icon"><i class="ti ti-planet"></i></span>
+                        <span class="menu-text">Astro Simulator</span>
+                    </a>
+                </li>
+
+                <li class="side-nav-item {{ request()->routeIs('admin.locations.cities.*') ? 'active' : '' }}">
+                    <a href="{{ route('admin.locations.cities.index') }}" class="side-nav-link">
+                        <span class="menu-icon"><i class="ti ti-map-pin"></i></span>
+                        <span class="menu-text">Cities</span>
+                    </a>
+                </li>
+
+                <li class="side-nav-item {{ request()->routeIs('admin.locations.states.*') ? 'active' : '' }}">
+                    <a href="{{ route('admin.locations.states.index') }}" class="side-nav-link">
+                        <span class="menu-icon"><i class="ti ti-map"></i></span>
+                        <span class="menu-text">States</span>
+                    </a>
+                </li>
+
+                <li class="side-nav-item {{ request()->routeIs('admin.locations.countries.*') ? 'active' : '' }}">
+                    <a href="{{ route('admin.locations.countries.index') }}" class="side-nav-link">
+                        <span class="menu-icon"><i class="ti ti-world"></i></span>
+                        <span class="menu-text">Countries</span>
+                    </a>
+                </li>
+
                 <li class="side-nav-title mt-2">Setting</li>
 
                 <li class="side-nav-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">

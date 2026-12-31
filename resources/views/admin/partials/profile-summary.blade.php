@@ -33,6 +33,18 @@
         @if ($isManagedUser)
             <hr class="border-dashed my-3">
             <div class="d-flex justify-content-between gap-2 fs-sm mb-1">
+                <span class="text-muted">Validity</span>
+                <span class="fw-semibold">
+                    @if ($profileUser->valid_until === null)
+                        Unlimited
+                    @elseif ($profileUser->isExpired())
+                        <span class="text-danger">Expired ({{ $profileUser->valid_until->format('M d, Y') }})</span>
+                    @else
+                        <span class="text-success">{{ $profileUser->valid_until->format('M d, Y') }}</span>
+                    @endif
+                </span>
+            </div>
+            <div class="d-flex justify-content-between gap-2 fs-sm mb-1">
                 <span class="text-muted">Member Since</span>
                 <span class="fw-semibold">{{ $profileUser->created_at?->format('M d, Y') ?: '-' }}</span>
             </div>

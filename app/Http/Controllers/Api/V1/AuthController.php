@@ -33,6 +33,10 @@ class AuthController extends Controller
             return api_error('Your account is inactive.');
         }
 
+        if ($user->isExpired()) {
+            return api_error('Your validity has expired. Please contact support.');
+        }
+
         $token = Str::random(60);
 
         $user->forceFill([

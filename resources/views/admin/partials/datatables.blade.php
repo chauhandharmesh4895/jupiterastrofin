@@ -4,8 +4,9 @@
     <link href="{{ asset('assets/admin/plugins/datatables/buttons.bootstrap5.min.css') }}" rel="stylesheet" type="text/css" />
 @endPushOnce
 
+@include('admin.partials.jquery')
+
 @pushOnce('scripts')
-    <script src="{{ asset('assets/admin/plugins/jquery/jquery.min.js') }}"></script>
     @foreach (['dataTables', 'dataTables.bootstrap5', 'dataTables.responsive', 'responsive.bootstrap5', 'dataTables.buttons', 'buttons.bootstrap5', 'jszip', 'pdfmake'] as $script)
         <script src="{{ asset("assets/admin/plugins/datatables/{$script}.min.js") }}"></script>
     @endforeach

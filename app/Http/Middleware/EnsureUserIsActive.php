@@ -20,6 +20,7 @@ class EnsureUserIsActive
 
         abort_unless($user?->role_id === Role::USER, 401);
         abort_unless($user->isActive(), 403, 'Your account is inactive.');
+        abort_if($user->isExpired(), 403, 'Your validity has expired. Please contact support.');
 
         return $next($request);
     }

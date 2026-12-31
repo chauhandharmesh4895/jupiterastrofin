@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -47,6 +48,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role_id' => 'integer',
             'status' => 'integer',
+            'valid_until' => 'date',
         ];
     }
 
@@ -76,6 +78,26 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
+    }
+
+    public function isExpired(): bool
+    {
+        if ($this->valid_until === null) {
+            return false;
+        }
+
+        return $this->valid_until->lt(CarbonImmutable::now(config('kp.timezone'))->startOfDay());
+    }
+
+    public function remainingValidityDays(): ?int
+    {
+        if ($this->valid_until === null) {
+            return null;
+        }
+
+        $today = CarbonImmutable::now(config('kp.timezone'))->startOfDay();
+
+        return (int) $today->diffInDays($this->valid_until->startOfDay(), false);
     }
 
     /**

@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\AstroPreviewController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ForgotPasswordController;
+use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\MailCredentialController;
 use App\Http\Controllers\Admin\ProfileController;
@@ -33,12 +35,25 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::put('change-password', [ProfileController::class, 'updatePassword'])->name('password.change');
 
     Route::get('users', [UserController::class, 'index'])->name('users.index');
+    Route::get('users/create', [UserController::class, 'create'])->name('users.create');
+    Route::post('users', [UserController::class, 'store'])->name('users.store');
     Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
     Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::get('users/{user}/change-password', [UserController::class, 'editPassword'])->name('users.password.edit');
     Route::put('users/{user}/change-password', [UserController::class, 'updatePassword'])->name('users.password.update');
     Route::patch('users/{user}/status', [UserController::class, 'toggleStatus'])->name('users.status');
     Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+
+    Route::prefix('locations')->name('locations.')->group(function () {
+        Route::get('countries', [LocationController::class, 'countries'])->name('countries.index');
+        Route::get('states', [LocationController::class, 'states'])->name('states.index');
+        Route::get('cities', [LocationController::class, 'cities'])->name('cities.index');
+        Route::get('state-search', [LocationController::class, 'stateSearch'])->name('state-search');
+        Route::get('city-search', [LocationController::class, 'citySearch'])->name('city-search');
+    });
+
+    Route::get('astro/preview', [AstroPreviewController::class, 'preview'])->name('astro.preview');
+    Route::post('astro/cache-clear', [AstroPreviewController::class, 'clearCache'])->name('astro.cache-clear');
 
     Route::get('settings', [SettingController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [SettingController::class, 'update'])->name('settings.update');

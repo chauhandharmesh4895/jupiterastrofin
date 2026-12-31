@@ -10,16 +10,18 @@
     @php
         $totalUsers = $users->count();
         $activeUsers = $users->filter(fn ($user) => $user->isActive())->count();
+        $expiredUsers = $users->filter(fn ($user) => $user->isExpired())->count();
         $stats = [
             ['Total Users', $totalUsers, 'users', 'primary'],
             ['Active Users', $activeUsers, 'user-check', 'success'],
             ['Inactive Users', $totalUsers - $activeUsers, 'user-off', 'danger'],
+            ['Expired Validity', $expiredUsers, 'calendar-x', 'warning'],
         ];
     @endphp
 
     <div class="row g-2 g-md-3">
         @foreach ($stats as [$label, $count, $icon, $color])
-            <div class="col-4">
+            <div class="col-6 col-md-3">
                 <div class="card">
                     <div class="card-body d-flex align-items-center gap-3 p-2 p-md-3">
                         <span class="avatar-md rounded bg-{{ $color }}-subtle text-{{ $color }} d-none d-md-inline-flex align-items-center justify-content-center flex-shrink-0">
@@ -37,8 +39,13 @@
 
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <h4 class="card-title mb-0">Registered Users</h4>
-            <span class="badge bg-primary-subtle text-primary">{{ $totalUsers }} Total</span>
+            <div class="d-flex align-items-center gap-2">
+                <h4 class="card-title mb-0">Registered Users</h4>
+                <span class="badge bg-primary-subtle text-primary">{{ $totalUsers }} Total</span>
+            </div>
+            <a href="{{ route('admin.users.create') }}" class="btn btn-primary btn-sm fw-semibold">
+                <i class="ti ti-user-plus me-1"></i> Add User
+            </a>
         </div>
         <div class="card-body">
             <div class="table-responsive">
@@ -53,6 +60,8 @@
                             <th data-priority="2">Email</th>
                             <th>Phone</th>
                             <th data-priority="3">Status</th>
+                            <th>Validity</th>
+                            <th>KP Houses</th>
                             <th>Last Login</th>
                             <th>Registered</th>
                             <th class="no-export" data-priority="1" style="width: 180px;">Action</th>
@@ -60,6 +69,11 @@
                     </thead>
                     <tbody>
                         @foreach ($users as $key => $user)
+                            @php
+                                $daysLeft = $user->remainingValidityDays();
+                                $good = $user->kpSetting?->good_houses;
+                                $bad = $user->kpSetting?->bad_houses;
+                            @endphp
                             <tr>
                                 <td>{{ $key + 1 }}</td>
                                 <td>
@@ -75,6 +89,25 @@
                                         <span class="badge bg-success-subtle text-success">Active</span>
                                     @else
                                         <span class="badge bg-danger-subtle text-danger">Inactive</span>
+                                    @endif
+                                </td>
+                                <td data-order="{{ $user->valid_until?->timestamp ?? 9999999999 }}">
+                                    @if ($user->valid_until === null)
+                                        <span class="badge bg-info-subtle text-info">Unlimited</span>
+                                    @elseif ($user->isExpired())
+                                        <span class="badge bg-danger-subtle text-danger">Expired ({{ $user->valid_until->format('M d, Y') }})</span>
+                                    @elseif ($daysLeft <= 7)
+                                        <span class="badge bg-warning-subtle text-warning">{{ $user->valid_until->format('M d, Y') }} ({{ $daysLeft }}d)</span>
+                                    @else
+                                        <span class="badge bg-success-subtle text-success">{{ $user->valid_until->format('M d, Y') }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($good !== null || $bad !== null)
+                                        <small class="text-success fw-semibold">G: {{ implode(',', $good ?? config('kp.default_good_houses')) }}</small><br>
+                                        <small class="text-danger fw-semibold">B: {{ implode(',', $bad ?? config('kp.default_bad_houses')) }}</small>
+                                    @else
+                                        <span class="badge bg-secondary-subtle text-secondary">Default</span>
                                     @endif
                                 </td>
                                 <td data-order="{{ $user->last_login?->timestamp ?? 0 }}">{{ $user->last_login?->format('M d, Y h:i A') ?? '-' }}</td>

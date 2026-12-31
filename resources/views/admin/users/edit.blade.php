@@ -16,6 +16,10 @@
             ['phone', 'Phone', 'text', 'phone', false],
         ];
         $selectedStatus = (int) old('status', $user->status);
+        $goodHousesStr = old('good_houses', implode(',', $goodHouses));
+        $badHousesStr = old('bad_houses', implode(',', $badHouses));
+        $defaultGoodStr = implode(',', config('kp.default_good_houses'));
+        $defaultBadStr = implode(',', config('kp.default_bad_houses'));
     @endphp
 
     <form method="POST" action="{{ route('admin.users.update', $user) }}" enctype="multipart/form-data">
@@ -31,7 +35,7 @@
                         </span>
                         <div>
                             <h4 class="card-title mb-0">Personal Information</h4>
-                            <p class="text-muted fs-sm mb-0">Update this user's name and contact details.</p>
+                            <p class="text-muted fs-sm mb-0">Update this user's name, contact details, validity, and KP settings.</p>
                         </div>
                     </div>
                     <div class="card-body">
@@ -53,6 +57,56 @@
                                     @enderror
                                 </div>
                             @endforeach
+                        </div>
+
+                        <hr class="border-dashed my-4">
+
+                        <h5 class="mb-3"><i class="ti ti-calendar-check me-1 text-primary"></i> Subscription Validity</h5>
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-6">
+                                <label for="valid_until" class="form-label">Valid Until Date</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="ti ti-calendar"></i></span>
+                                    <input type="date" id="valid_until" name="valid_until" value="{{ old('valid_until', $user->valid_until?->toDateString()) }}" class="form-control @error('valid_until') is-invalid @enderror">
+                                </div>
+                                <div class="form-text">Leave blank for unlimited access.</div>
+                                @error('valid_until')
+                                    <div class="text-danger fs-sm mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" class="btn btn-sm btn-soft-primary" data-validity-days="30">+30 Days</button>
+                                    <button type="button" class="btn btn-sm btn-soft-primary" data-validity-days="90">+90 Days</button>
+                                    <button type="button" class="btn btn-sm btn-soft-success" data-validity-days="365">+1 Year</button>
+                                    <button type="button" class="btn btn-sm btn-soft-secondary" data-validity-days="clear">Unlimited</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="border-dashed my-4">
+
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <h5 class="mb-0"><i class="ti ti-planet me-1 text-primary"></i> KP Houses Settings</h5>
+                            <button type="button" class="btn btn-sm btn-soft-secondary" id="reset-default-houses">
+                                Reset Default ({{ $defaultGoodStr }} / {{ $defaultBadStr }})
+                            </button>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="good_houses" class="form-label">Good Houses (1–12)</label>
+                                <input type="text" id="good_houses" name="good_houses" value="{{ $goodHousesStr }}" class="form-control @error('good_houses') is-invalid @enderror" placeholder="2,7,10,11">
+                                @error('good_houses')
+                                    <div class="text-danger fs-sm mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label for="bad_houses" class="form-label">Bad Houses (1–12)</label>
+                                <input type="text" id="bad_houses" name="bad_houses" value="{{ $badHousesStr }}" class="form-control @error('bad_houses') is-invalid @enderror" placeholder="1,8,12">
+                                @error('bad_houses')
+                                    <div class="text-danger fs-sm mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
                         </div>
 
                         <hr class="border-dashed my-4">
@@ -102,6 +156,27 @@
 @push('scripts')
     <script>
         (function () {
+            const validInput = document.getElementById('valid_until');
+            document.querySelectorAll('[data-validity-days]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    const days = button.dataset.validityDays;
+                    if (days === 'clear') {
+                        validInput.value = '';
+                        return;
+                    }
+                    const base = validInput.value ? new Date(validInput.value + 'T00:00:00') : new Date();
+                    const today = new Date();
+                    const start = base > today ? base : today;
+                    start.setDate(start.getDate() + parseInt(days, 10));
+                    validInput.value = start.toISOString().slice(0, 10);
+                });
+            });
+
+            document.getElementById('reset-default-houses').addEventListener('click', function () {
+                document.getElementById('good_houses').value = @json($defaultGoodStr);
+                document.getElementById('bad_houses').value = @json($defaultBadStr);
+            });
+
             const input = document.getElementById('image');
             const preview = document.getElementById('profile-photo-preview');
             const originalSource = preview.src;
