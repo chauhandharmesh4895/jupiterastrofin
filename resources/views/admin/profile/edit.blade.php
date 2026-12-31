@@ -7,6 +7,7 @@
         $fields = [
             ['first_name', 'First Name', 'text', 'user', true],
             ['last_name', 'Last Name', 'text', 'user', false],
+            ['username', 'Username', 'text', 'at', false],
             ['email', 'Email', 'email', 'mail', true],
             ['phone', 'Phone', 'text', 'phone', false],
         ];
@@ -40,14 +41,10 @@
                                             <span class="text-danger">*</span>
                                         @endif
                                     </label>
-                                    @if ($field === 'phone')
-                                        @include('admin.partials.phone-input', ['countryCode' => $admin->country_code, 'value' => old($field, $admin->phone), 'placeholder' => 'Enter Phone'])
-                                    @else
-                                        <div class="input-group">
-                                            <span class="input-group-text"><i class="ti ti-{{ $icon }}"></i></span>
-                                            <input type="{{ $type }}" id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $admin->{$field}) }}" class="form-control @error($field) is-invalid @enderror" placeholder="Enter {{ $label }}" @required($isRequired)>
-                                        </div>
-                                    @endif
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="ti ti-{{ $icon }}"></i></span>
+                                        <input type="{{ $type }}" id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $admin->{$field}) }}" class="form-control @error($field) is-invalid @enderror" placeholder="Enter {{ $label }}" @required($isRequired)>
+                                    </div>
                                     @error($field)
                                         <div class="text-danger fs-sm mt-1">{{ $message }}</div>
                                     @enderror

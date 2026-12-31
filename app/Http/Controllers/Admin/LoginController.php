@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -20,20 +21,19 @@ class LoginController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
-        ]);
+        $request->validate(login_rules($request));
 
-        $isAuthenticated = Auth::guard('web')->attempt([
-            ...$credentials,
-            'role_id' => [Role::SUPER_ADMIN, Role::ADMIN],
-            'status' => User::STATUS_ACTIVE,
-        ], $request->boolean('remember'));
+        $admin = User::query()
+            ->whereLogin(login_identifier($request))
+            ->whereIn('role_id', [Role::SUPER_ADMIN, Role::ADMIN])
+            ->where('status', User::STATUS_ACTIVE)
+            ->first();
 
-        if (! $isAuthenticated) {
+        if ($admin === null || ! Hash::check($request->string('password')->toString(), $admin->password)) {
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
+
+        Auth::guard('web')->login($admin, $request->boolean('remember'));
 
         $request->session()->regenerate();
         $request->user()->forceFill(['last_login' => now()])->save();

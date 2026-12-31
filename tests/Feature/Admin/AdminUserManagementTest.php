@@ -15,10 +15,11 @@ class AdminUserManagementTest extends TestCase
     public function test_users_page_lists_only_normal_users(): void
     {
         $admin = User::factory()->create(['role_id' => Role::ADMIN, 'email' => 'panel-admin@example.com']);
-        User::factory()->create(['role_id' => Role::USER, 'email' => 'app-user@example.com']);
+        User::factory()->create(['role_id' => Role::USER, 'email' => 'app-user@example.com', 'username' => 'appuser']);
 
         $this->actingAs($admin)->get(route('admin.users.index'))
             ->assertOk()
+            ->assertSee('appuser')
             ->assertSee('app-user@example.com')
             ->assertSee('dataTables.responsive.min.js')
             ->assertDontSee('panel-admin@example.com');
@@ -62,6 +63,7 @@ class AdminUserManagementTest extends TestCase
         $this->actingAs($admin)->put(route('admin.users.update', $user), [
             'first_name' => 'Updated',
             'last_name' => 'User',
+            'username' => 'updateduser',
             'email' => $user->email,
             'status' => User::STATUS_ACTIVE,
         ])->assertRedirect(route('admin.users.edit', $user));
@@ -73,6 +75,7 @@ class AdminUserManagementTest extends TestCase
 
         $user->refresh();
         $this->assertSame('Updated', $user->first_name);
+        $this->assertSame('updateduser', $user->username);
         $this->assertTrue(Hash::check('changed-pass', $user->password));
     }
 

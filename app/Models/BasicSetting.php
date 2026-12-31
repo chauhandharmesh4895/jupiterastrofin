@@ -16,7 +16,6 @@ use Illuminate\Database\Eloquent\Model;
     'keyword',
     'description',
     'email_address',
-    'country_code',
     'contact_number',
     'address',
     'footer_content',

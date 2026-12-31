@@ -47,6 +47,7 @@
                             <th class="no-export" style="width: 60px;">Photo</th>
                             <th data-priority="1">First Name</th>
                             <th>Last Name</th>
+                            <th>Username</th>
                             <th data-priority="2">Email</th>
                             <th>Phone</th>
                             <th data-priority="3">Status</th>
@@ -64,8 +65,9 @@
                                 </td>
                                 <td>{{ $user->first_name }}</td>
                                 <td>{{ $user->last_name }}</td>
+                                <td>{{ $user->username ?: '-' }}</td>
                                 <td>{{ $user->email }}</td>
-                                <td>{{ format_phone($user->country_code, $user->phone) ?? '-' }}</td>
+                                <td>{{ $user->phone ?: '-' }}</td>
                                 <td>
                                     @if ($user->isActive())
                                         <span class="badge bg-success-subtle text-success">Active</span>

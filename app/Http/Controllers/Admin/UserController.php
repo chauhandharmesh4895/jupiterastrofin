@@ -33,8 +33,9 @@ class UserController extends Controller
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:191'],
             'last_name' => ['nullable', 'string', 'max:191'],
+            'username' => username_rules($request, $user->id),
             'email' => ['required', 'email', 'max:191', Rule::unique('users')->ignore($user->id)],
-            ...phone_rules($request, 'phone', $user->country_code, $user->id),
+            ...phone_rules($request, 'phone', $user->id),
             'status' => ['required', Rule::in([User::STATUS_INACTIVE, User::STATUS_ACTIVE])],
             'image' => image_upload_rules(),
         ]);
@@ -43,7 +44,7 @@ class UserController extends Controller
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'] ?? null,
             'email' => $data['email'],
-            'country_code' => filled($data['phone'] ?? null) ? $data['country_code'] : null,
+            'username' => $request->exists('username') ? ($data['username'] ?? null) : $user->username,
             'phone' => $data['phone'] ?? null,
         ]);
         $user->status = (int) $data['status'];

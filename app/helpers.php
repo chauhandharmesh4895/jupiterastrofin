@@ -94,28 +94,15 @@ if (! function_exists('site_favicon_url')) {
     }
 }
 
-if (! function_exists('country_dialing_codes')) {
-    /**
-     * @return list<string>
-     */
-    function country_dialing_codes(): array
-    {
-        return array_keys(config('phone.countries'));
-    }
-}
-
 if (! function_exists('phone_rules')) {
     /**
-     * Normalize the country code and phone number on the request and return their validation rules.
-     *
-     * A number sent without a country code keeps the saved code, or gets the default one.
+     * Normalize the phone number on the request and return its validation rules.
      *
      * @return array<string, list<mixed>>
      */
-    function phone_rules(Request $request, string $field = 'phone', ?string $savedCountryCode = null, ?int $uniqueExceptUserId = null): array
+    function phone_rules(Request $request, string $field = 'phone', ?int $uniqueExceptUserId = null): array
     {
         $phone = $request->input($field);
-        $countryCode = $request->input('country_code');
 
         if (is_int($phone)) {
             $phone = (string) $phone;
@@ -126,39 +113,77 @@ if (! function_exists('phone_rules')) {
             $phone = $phone === '' ? null : $phone;
         }
 
-        if (is_int($countryCode)) {
-            $countryCode = (string) $countryCode;
-        }
+        $request->merge([$field => $phone]);
 
-        if (blank($countryCode)) {
-            $countryCode = filled($phone) ? ($savedCountryCode ?: config('phone.default_country_code')) : null;
-        } elseif (is_string($countryCode)) {
-            $countryCode = '+'.ltrim(trim($countryCode), '+');
-        }
+        $phoneRules = ['nullable', 'string', 'regex:/^[0-9]{4,15}$/'];
 
-        $request->merge([$field => $phone, 'country_code' => $countryCode]);
-
-        $maxDigits = is_string($countryCode) ? max(15 - (strlen($countryCode) - 1), 4) : 14;
-
-        $phoneRules = ['nullable', 'string', "regex:/^[0-9]{4,{$maxDigits}}$/"];
-
-        if ($uniqueExceptUserId !== null && is_string($countryCode)) {
-            $phoneRules[] = Rule::unique('users', 'phone')
-                ->where(fn ($query) => $query->where('country_code', $countryCode)->orWhereNull('country_code'))
-                ->ignore($uniqueExceptUserId);
+        if ($uniqueExceptUserId !== null) {
+            $phoneRules[] = Rule::unique('users', 'phone')->ignore($uniqueExceptUserId);
         }
 
         return [
-            'country_code' => ['nullable', 'string', Rule::in(country_dialing_codes())],
             $field => $phoneRules,
         ];
     }
 }
 
-if (! function_exists('format_phone')) {
-    function format_phone(?string $countryCode, ?string $phone): ?string
+if (! function_exists('login_identifier')) {
+    /**
+     * The email or username sent to a login form. "login" is accepted as an alias of "email".
+     */
+    function login_identifier(Request $request): string
     {
-        return blank($phone) ? null : trim($countryCode.' '.$phone);
+        $login = $request->input('login', $request->input('email'));
+
+        return is_string($login) ? trim($login) : '';
+    }
+}
+
+if (! function_exists('login_rules')) {
+    /**
+     * Login accepts either an email address or a username in the same required field.
+     *
+     * @return array<string, list<string>>
+     */
+    function login_rules(Request $request): array
+    {
+        $request->merge(['email' => login_identifier($request)]);
+
+        return [
+            'email' => ['required', 'string', 'max:191'],
+            'password' => ['required', 'string'],
+        ];
+    }
+}
+
+if (! function_exists('username_rules')) {
+    /**
+     * Normalize an optional username and return its validation rules.
+     *
+     * @return list<mixed>
+     */
+    function username_rules(Request $request, ?int $uniqueExceptUserId = null): array
+    {
+        if ($request->exists('username')) {
+            $username = $request->input('username');
+
+            if (is_string($username)) {
+                $username = strtolower(trim($username));
+                $username = $username === '' ? null : $username;
+            }
+
+            $request->merge(['username' => $username]);
+        }
+
+        $rules = ['nullable', 'string', 'min:3', 'max:191', 'alpha_dash:ascii'];
+
+        if ($uniqueExceptUserId !== null) {
+            $rules[] = Rule::unique('users', 'username')->ignore($uniqueExceptUserId);
+        } else {
+            $rules[] = Rule::unique('users', 'username');
+        }
+
+        return $rules;
     }
 }
 

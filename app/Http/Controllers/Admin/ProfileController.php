@@ -28,8 +28,9 @@ class ProfileController extends Controller
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:191'],
             'last_name' => ['nullable', 'string', 'max:191'],
+            'username' => username_rules($request, $admin->id),
             'email' => ['required', 'email', 'max:191', Rule::unique('users')->ignore($admin->id)],
-            ...phone_rules($request, 'phone', $admin->country_code, $admin->id),
+            ...phone_rules($request, 'phone', $admin->id),
             'image' => image_upload_rules(),
         ]);
 
@@ -37,7 +38,7 @@ class ProfileController extends Controller
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'] ?? null,
             'email' => $data['email'],
-            'country_code' => filled($data['phone'] ?? null) ? $data['country_code'] : null,
+            'username' => $request->exists('username') ? ($data['username'] ?? null) : $admin->username,
             'phone' => $data['phone'] ?? null,
         ]);
 

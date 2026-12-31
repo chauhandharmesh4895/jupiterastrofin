@@ -33,7 +33,39 @@ class AuthTest extends TestCase
             ->assertOk()
             ->assertJsonPath('status', 100)
             ->assertJsonPath('data.email', $user->email)
+            ->assertJsonPath('data.username', $user->username)
             ->assertJsonMissingPath('data.access_token');
+    }
+
+    public function test_a_user_can_log_in_with_a_username(): void
+    {
+        $user = User::factory()->create(['username' => 'johndoe']);
+
+        $this->post('/api/v1/login', ['email' => 'johndoe', 'password' => 'password'])
+            ->assertOk()
+            ->assertJsonPath('status', 100)
+            ->assertJsonPath('message', 'Login Success!')
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.username', 'johndoe');
+    }
+
+    public function test_a_user_can_log_in_with_the_login_field(): void
+    {
+        $user = User::factory()->create(['username' => 'johndoe']);
+
+        $this->post('/api/v1/login', ['login' => 'johndoe', 'password' => 'password'])
+            ->assertOk()
+            ->assertJsonPath('status', 100)
+            ->assertJsonPath('data.id', $user->id);
+    }
+
+    public function test_an_unknown_username_is_refused(): void
+    {
+        User::factory()->create(['username' => 'johndoe']);
+
+        $this->post('/api/v1/login', ['email' => 'missinguser', 'password' => 'password'])
+            ->assertOk()
+            ->assertExactJson(['status' => 101, 'message' => __('auth.failed'), 'data' => []]);
     }
 
     public function test_validation_errors_are_returned_in_the_message(): void

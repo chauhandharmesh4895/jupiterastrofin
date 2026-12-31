@@ -18,14 +18,14 @@ class AuthController extends Controller
      */
     public function login(Request $request): JsonResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
-        ]);
+        $request->validate(login_rules($request));
 
-        $user = User::where('email', $credentials['email'])->where('role_id', Role::USER)->first();
+        $user = User::query()
+            ->whereLogin(login_identifier($request))
+            ->where('role_id', Role::USER)
+            ->first();
 
-        if ($user === null || ! Hash::check($credentials['password'], $user->password)) {
+        if ($user === null || ! Hash::check($request->string('password')->toString(), $user->password)) {
             return api_error(__('auth.failed'));
         }
 

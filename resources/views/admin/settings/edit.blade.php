@@ -178,8 +178,6 @@
                                                 </div>
                                             </div>
                                             <div class="text-danger fs-sm mt-1 d-none" data-tag-error role="alert"></div>
-                                        @elseif ($field === 'contact_number')
-                                            @include('admin.partials.phone-input', ['countryCode' => $setting->country_code])
                                         @else
                                             <div class="input-group">
                                                 <span class="input-group-text"><i class="ti ti-{{ $icon }}"></i></span>

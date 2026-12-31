@@ -19,6 +19,7 @@
 /public/hot
 /storage/*.key
 /storage/pail
+/tests/
 /vendor
 _ide_helper.php
 Homestead.json

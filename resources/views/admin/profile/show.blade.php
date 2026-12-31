@@ -13,8 +13,9 @@
                 'details' => [
                     ['First Name', $admin->first_name, 'user'],
                     ['Last Name', $admin->last_name, 'user'],
+                    ['Username', $admin->username, 'at'],
                     ['Email', $admin->email, 'mail'],
-                    ['Phone', format_phone($admin->country_code, $admin->phone), 'phone'],
+                    ['Phone', $admin->phone, 'phone'],
                 ],
             ],
             [

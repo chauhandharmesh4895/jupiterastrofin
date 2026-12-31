@@ -66,10 +66,45 @@ class PasswordApiTest extends TestCase
         $this->withToken('valid-token')->postJson('/api/v1/profile', [
             'first_name' => 'New',
             'last_name' => 'Name',
+            'username' => 'newname',
             'email' => $user->email,
-        ])->assertOk()->assertJsonPath('status', 100)->assertJsonPath('data.first_name', 'New');
+        ])->assertOk()->assertJsonPath('status', 100)->assertJsonPath('data.first_name', 'New')->assertJsonPath('data.username', 'newname');
 
         $this->assertTrue(Hash::check('new-password', $user->fresh()->password));
+        $this->assertSame('newname', $user->fresh()->username);
+    }
+
+    public function test_profile_update_keeps_the_username_when_it_is_omitted(): void
+    {
+        $user = User::factory()->create([
+            'access_token' => hash('sha256', 'valid-token'),
+            'username' => 'keepme',
+        ]);
+
+        $this->withToken('valid-token')->postJson('/api/v1/profile', [
+            'first_name' => 'New',
+            'email' => $user->email,
+        ])->assertOk()->assertJsonPath('data.username', 'keepme');
+
+        $this->assertSame('keepme', $user->fresh()->username);
+    }
+
+    public function test_profile_rejects_a_duplicate_or_invalid_username(): void
+    {
+        User::factory()->create(['username' => 'takenname']);
+        $user = User::factory()->create(['access_token' => hash('sha256', 'valid-token')]);
+
+        $this->withToken('valid-token')->postJson('/api/v1/profile', [
+            'first_name' => 'New',
+            'email' => $user->email,
+            'username' => 'takenname',
+        ])->assertOk()->assertJsonPath('status', 101)->assertJsonStructure(['message' => ['username']]);
+
+        $this->withToken('valid-token')->postJson('/api/v1/profile', [
+            'first_name' => 'New',
+            'email' => $user->email,
+            'username' => 'no spaces',
+        ])->assertOk()->assertJsonPath('status', 101)->assertJsonStructure(['message' => ['username']]);
     }
 
     public function test_password_errors_use_the_standard_error_response(): void

@@ -1,15 +1,15 @@
 @extends('admin.layouts.guest')
 
 @section('title', 'Admin Login')
-@section('heading', 'Admin Login. Enter your email and password to continue.')
+@section('heading', 'Admin Login. Enter your email or username and password to continue.')
 
 @section('content')
     <form method="POST" action="{{ route('admin.login.store') }}">
         @csrf
 
         <div class="mb-3">
-            <label for="email" class="form-label">Email</label>
-            <input type="email" id="email" name="email" value="{{ old('email') }}" class="form-control @error('email') is-invalid @enderror" placeholder="Enter Email" autocomplete="username" required autofocus>
+            <label for="email" class="form-label">Email or Username</label>
+            <input type="text" id="email" name="email" value="{{ old('email', old('login')) }}" class="form-control @error('email') is-invalid @enderror" placeholder="Enter Email or Username" autocomplete="username" required autofocus>
             @error('email')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror

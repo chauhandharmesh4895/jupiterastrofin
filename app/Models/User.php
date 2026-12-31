@@ -6,12 +6,13 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['first_name', 'last_name', 'email', 'password', 'country_code', 'phone', 'image'])]
+#[Fillable(['first_name', 'last_name', 'username', 'email', 'password', 'phone', 'image'])]
 #[Hidden(['password', 'remember_token', 'access_token'])]
 class User extends Authenticatable
 {
@@ -66,5 +67,18 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
+    }
+
+    /**
+     * Match an account by email address or username.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeWhereLogin(Builder $query, string $identifier): Builder
+    {
+        return $query->where(function (Builder $query) use ($identifier): void {
+            $query->where('email', $identifier)->orWhere('username', $identifier);
+        });
     }
 }

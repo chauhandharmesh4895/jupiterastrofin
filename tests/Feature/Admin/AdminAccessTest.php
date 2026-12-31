@@ -37,6 +37,24 @@ class AdminAccessTest extends TestCase
             ->assertDontSee('Admin Customizer');
     }
 
+    public function test_an_admin_can_log_in_with_a_username(): void
+    {
+        $admin = User::factory()->create(['role_id' => Role::ADMIN, 'username' => 'paneladmin']);
+
+        $this->post(route('admin.login.store'), ['email' => 'paneladmin', 'password' => 'password'])
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_the_login_page_asks_for_an_email_or_username(): void
+    {
+        $this->get(route('admin.login'))
+            ->assertOk()
+            ->assertSee('Email or Username')
+            ->assertSee('Enter Email or Username');
+    }
+
     #[TestWith([Role::USER, User::STATUS_ACTIVE, 'password'])]
     #[TestWith([Role::ADMIN, User::STATUS_INACTIVE, 'password'])]
     #[TestWith([Role::ADMIN, User::STATUS_ACTIVE, 'wrong-password'])]

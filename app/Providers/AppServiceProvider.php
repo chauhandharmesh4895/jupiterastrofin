@@ -25,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RateLimiter::for('login', function (Request $request): Limit {
-            return Limit::perMinute(5)->by(Str::lower($request->string('email')->toString()).'|'.$request->ip());
+            return Limit::perMinute(5)->by(Str::lower(login_identifier($request)).'|'.$request->ip());
         });
 
         View::composer(['admin.*', 'admin.*.*'], function ($view): void {

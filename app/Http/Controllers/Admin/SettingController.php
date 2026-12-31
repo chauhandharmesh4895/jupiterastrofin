@@ -28,7 +28,7 @@ class SettingController extends Controller
             'keyword' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
             'email_address' => ['required', 'email', 'max:191'],
-            ...phone_rules($request, 'contact_number', $setting->country_code),
+            ...phone_rules($request, 'contact_number'),
             'address' => ['nullable', 'string'],
             'footer_content' => ['required', 'string'],
             'facebook_url' => ['nullable', 'url', 'max:191'],
@@ -43,10 +43,6 @@ class SettingController extends Controller
             'small_logo' => image_upload_rules(),
             'favicon' => favicon_upload_rules(),
         ]);
-
-        if (blank($data['contact_number'] ?? null)) {
-            $data['country_code'] = null;
-        }
 
         $setting->fill(collect($data)->except(['logo', 'dark_logo', 'small_logo', 'favicon'])->all());
 
